@@ -4,7 +4,9 @@ A personal portfolio built with Next.js, TypeScript, Tailwind CSS, and MDX. Incl
 
 ## Run locally
 
-Requires Node.js 20+ and npm. No environment variables are required.
+Requires Node.js 20+ and npm. No environment variables are required for the public
+portfolio. The optional private Motion API needs server-only configuration; see
+[Motion setup](docs/motion.md).
 
 ```bash
 git clone https://github.com/zubairatha/portfolio.git
@@ -54,15 +56,20 @@ npm run lint
 npm run build
 ```
 
-The site exports to `out/`. Deploy that directory to a static host such as Cloudflare Pages, using `npm run build` as the build command and `out` as the output directory.
+Deploy with a supported Next.js Node runtime. Existing public pages are
+prerendered where possible; the private Motion API runs on the server. Cloudflare
+hosting is retained, but its Next.js runtime configuration is still pending.
+Static-only `out/` deployment cannot serve Motion. The existing `vercel.json` is a
+legacy static configuration, not the deployment plan for this branch. No hosting
+deployment is performed by a local build.
 
 To preview the production build locally:
 
 ```bash
-python3 -m http.server 8080 --directory out
+npm start
 ```
 
-Open http://localhost:8080.
+Open http://localhost:3000.
 
 ## License
 
