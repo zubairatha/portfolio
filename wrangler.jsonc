@@ -1,0 +1,51 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "portfolio-motion-feature",
+	"account_id": "187539e0497672269e1876abf51631e2",
+	"main": "cloudflare/worker.ts",
+	"compatibility_date": "2026-11-29",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"workers_dev": true,
+	"preview_urls": false,
+	"routes": [],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": false
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "MOTION_SOURCE_CACHE",
+				"class_name": "MotionSourceCache"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "motion-cache-v1",
+			"new_sqlite_classes": [
+				"MotionSourceCache"
+			]
+		}
+	],
+	"vars": {
+		"MOTION_RUNTIME": "cloudflare",
+		"MOTION_CACHE_VERSION": "feature-1"
+	},
+	"hyperdrive": [
+		{
+			"binding": "MOTION_WEARABLE_DB",
+			"id": "07f085bad0184738bb6962de2e38093b"
+		},
+		{
+			"binding": "MOTION_STRENGTH_DB",
+			"id": "b6edbd8731ae45c2b5ba9f24da98cd4e"
+		}
+	]
+}

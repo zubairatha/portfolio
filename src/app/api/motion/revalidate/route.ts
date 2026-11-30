@@ -1,6 +1,5 @@
-import { revalidateTag } from "next/cache";
 import { authorizeMotion } from "@/lib/motion/auth";
-import { SOURCE_TAGS } from "@/lib/motion/cache";
+import { invalidateSource } from "@/lib/motion/cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +11,7 @@ export async function POST(request: Request) {
   if (authorization !== "authorized") return Response.json({ error: "Unauthorized" }, { status: authorization === "unconfigured" ? 503 : 401, headers });
   const source = new URL(request.url).searchParams.get("source");
   if (source !== "wearable" && source !== "strength") return Response.json({ error: "Choose source=wearable or source=strength" }, { status: 400, headers });
-  revalidateTag(SOURCE_TAGS[source]);
+  try { await invalidateSource(source); }
+  catch { return Response.json({ error: "Cache invalidation unavailable" }, { status: 503, headers }); }
   return Response.json({ revalidated: source }, { headers });
 }

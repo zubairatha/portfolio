@@ -19,6 +19,12 @@ async function walk(directory, all) {
     }
   }
 }
+if (process.argv.includes('--cloudflare')) {
+  await walk('.open-next', true);
+  await walk('.private/cloudflare/bundle', true);
+  console.log('All Cloudflare server and client artifacts passed configured credential scan.');
+  process.exit(0);
+}
 const buildDirectory = process.env.MOTION_VERIFY === '1' ? '.next-motion-verify' : '.next';
 await walk(join(buildDirectory, 'static'), true);
 await walk(join(buildDirectory, 'server/app'), false);

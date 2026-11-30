@@ -4,6 +4,7 @@ import { querySource } from "./database";
 import { normalizeWearable } from "./normalize";
 import { normalizeStrength } from "./strength";
 import { STRENGTH_QUERY, WEARABLE_QUERY } from "./queries";
+import { invalidateWorkerSource, isWorkerRuntime, readWorkerSource } from "./worker-cache";
 
 export const WEARABLE_TTL = 300;
 export const STRENGTH_TTL = 60;
@@ -11,7 +12,7 @@ export const SOURCE_TAGS = { wearable: "motion:wearable", strength: "motion:stre
 
 // Rethrow sanitized errors: throwing preserves Next's last-good entry.
 // Include schema version and configuration namespace so rotations cannot reuse old data.
-export const readWearable = unstable_cache(async (start: string, end: string, namespace: string) => {
+const readWearableLocal = unstable_cache(async (start: string, end: string, namespace: string) => {
   void namespace;
   try {
     const data = normalizeWearable(await querySource("wearable", WEARABLE_QUERY, [start, end]));
@@ -22,7 +23,7 @@ export const readWearable = unstable_cache(async (start: string, end: string, na
   }
 }, ["motion-wearable-v3"], { revalidate: WEARABLE_TTL, tags: [SOURCE_TAGS.wearable] });
 
-export const readStrength = unstable_cache(async (start: string, end: string, namespace: string) => {
+const readStrengthLocal = unstable_cache(async (start: string, end: string, namespace: string) => {
   void namespace;
   try {
     const data = normalizeStrength(await querySource("strength", STRENGTH_QUERY, [start, end]));
@@ -31,3 +32,17 @@ export const readStrength = unstable_cache(async (start: string, end: string, na
     throw new Error("MOTION_STRENGTH_UNAVAILABLE");
   }
 }, ["motion-strength-v2"], { revalidate: STRENGTH_TTL, tags: [SOURCE_TAGS.strength] });
+
+export function readWearable(start: string, end: string, namespace: string) {
+  return isWorkerRuntime() ? readWorkerSource("wearable", `v3:${namespace}:${start}:${end}`, WEARABLE_TTL,
+    async () => normalizeWearable(await querySource("wearable", WEARABLE_QUERY, [start, end]))) : readWearableLocal(start, end, namespace);
+}
+export function readStrength(start: string, end: string, namespace: string) {
+  return isWorkerRuntime() ? readWorkerSource("strength", `v2:${namespace}:${start}:${end}`, STRENGTH_TTL,
+    async () => normalizeStrength(await querySource("strength", STRENGTH_QUERY, [start, end]))) : readStrengthLocal(start, end, namespace);
+}
+export async function invalidateSource(source: "wearable" | "strength") {
+  if (isWorkerRuntime()) return invalidateWorkerSource(source);
+  const { revalidateTag } = await import("next/cache");
+  revalidateTag(SOURCE_TAGS[source]);
+}

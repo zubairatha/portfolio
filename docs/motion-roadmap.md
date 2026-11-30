@@ -8,8 +8,9 @@ The owner explicitly confirmed that anyone visiting `/motion/` should see the re
 workout/wearable dashboard without login. This supersedes the original handoff's
 private-dashboard restriction and the subsequently implemented owner-session model.
 Public reads are now intentional. Server credentials and administrative cache
-invalidation remain protected. Deployment, hosting resources, paid features,
-companion publication and merges still require their separate approvals.
+invalidation remain protected. The owner approved the public feature deployment and both restricted-reader
+Hyperdrive connections. Paid upgrades, companion publication, merges and main-domain
+production changes remain outside this approval.
 
 ## Local implementation
 
@@ -37,7 +38,7 @@ Exact API, limits, metric semantics and commands are in [Motion](motion.md).
 ## Phase 5 evidence and source synchronization
 
 Portfolio continues from published `e27c5b1` on
-`feature/motion-phase-5-data-access-design`; current work is local and unpushed.
+`feature/motion-phase-5-data-access-design`; dashboard commit `3e4217f` has been pushed to that feature branch.
 Backend companion commits are health `11d66f8` and strength `aaf6746`, both on local
 `feature/motion-portfolio-reader`. Applied reader migrations are health
 `20261129233205` and strength `20261129233209`. Reader scripts were verified
@@ -76,51 +77,22 @@ Earlier private-session tests are historical and removed with that implementatio
 Current verification and precise remaining gaps are tracked in ignored
 MOTION_PROGRESS.md without credentials or measurements.
 
-## Cloudflare direction and Phase 7 gates
+## Cloudflare feature deployment
 
-Exact existing Pages/Workers project, domain/preview routes, build integration,
-plan/usage and rollback deployment are unverified. The browser host is unavailable;
-plugin discovery found no Cloudflare integration. The existing health dispatcher
-is not the portfolio runtime and must remain unchanged.
+Account inspection confirmed the current portfolio is Pages project `zubairatha`,
+production branch `main`, static build output `/out`. That build cannot serve Motion.
+A separate `portfolio-motion-feature` Worker uses OpenNext, static portfolio assets,
+two independent Hyperdrive connections and private SQLite Durable Object source caches.
+No production Pages setting, main branch, custom domain, ingestion job or database
+schema is changed. Both Hyperdrive credential transfers were explicitly approved.
 
-Evaluate Workers/OpenNext for the existing Next.js build after actual account
-inspection. [Cloudflare's Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)
-currently recommends Vinext (beta); [OpenNext](https://opennext.js.org/cloudflare)
-still documents existing Next.js Node/App Router support. npm metadata confirmed
-OpenNext 1.20.19 accepts Next >=15.5.29 <16 or >=16.4.5 and Wrangler ^4.148.0.
-Peer ranges do not prove adapter/workerd/driver/TLS compatibility. No adapter is
-installed. The legacy vercel.json is not the hosting plan; keep Cloudflare.
+The direct Workers PostgreSQL transport spike failed its TLS socket upgrade. The
+hosted path delegates source TLS to Hyperdrive with the pinned public Supabase CA
+and `verify-full`; query caching is disabled. Local Next.js retains verified direct
+TLS. No insecure origin connection fallback exists.
 
-Public viewing does not need Cloudflare Access. Earlier Access/Cache API interaction
-research is no longer an authentication design requirement. Persistent source
-cache behavior still needs deliberate configuration; local unstable_cache does
-not prove Workers behavior. R2 remains a candidate, not a configured resource.
-Do not silently adopt OpenNext's default R2/DO-queue/D1 infrastructure or Hyperdrive.
-
-Ordered hosted work:
-
-1. Inspect the existing account/project read-only and ensure branch pushes cannot
-   unintentionally auto-deploy the server branch.
-2. Run an isolated local adapter/workerd spike with synthetic data: bundle/CPU/
-   memory, server-only imports, request-safe SQL sockets, TLS CA/hostname verification,
-   source-cache TTL, stale behavior and invalidation. Do not weaken TLS.
-3. Present final resources/recipients/retention and costs for approved protected
-   staging. Reconcile privacy disclosures for public recipients and actual
-   processing/cache providers. Google hosted-assessment uncertainty stays unresolved.
-4. Configure only approved staging resources/secrets. Verify anonymous GET access,
-   bearer-protected invalidation, alternate domains, no credential/raw-record leaks,
-   cache expiry/purge/concurrent races, independent source outages and limits.
-5. Observe ordinary workout/correction and existing wearable-sync propagation.
-   Never invent real workouts solely for tests. Verify provisional/closed revisions
-   and historical refresh limitations.
-6. Complete hosted calculation/responsive/accessibility/public-portfolio regressions.
-   Prepare rollback of code/domain routes, credential revocation and separate cache
-   purge. Obtain production deployment approval before release.
-7. Deploy only the approved artifact and verify the actual route and data behavior.
-
-Target $0 additional recurring cost, subject to measured runtime/account-wide use.
-[Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) allows
-100,000 daily requests and 10ms CPU per invocation; Paid starts at $5/month. Public
-traffic makes actual usage/bounds important. [R2 Standard](https://developers.cloudflare.com/r2/pricing/)
-has free allowances but activation/overages and account controls remain unverified.
-No paid upgrade, new schedule or always-on backend is authorized.
+See [deployment and rollback](motion-cloudflare.md) for exact resources, retention,
+commands and verification. Remaining broader acceptance: mobile/screen-reader review,
+ordinary workout/correction and wearable-sync propagation over time, and the existing
+unresolved Google hosted-assessment question. Do not invent workouts for testing.
+Companion branches remain unpushed; never replay already-applied reader migrations.

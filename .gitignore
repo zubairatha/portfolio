@@ -16,6 +16,10 @@
 # next.js
 /.next/
 /.next-motion-verify/
+/.next-cloudflare/
+/.open-next/
+/.wrangler/
+.dev.vars*
 /out/
 
 # production

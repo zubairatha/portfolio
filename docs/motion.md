@@ -8,9 +8,9 @@ owner-only plan. `/motion/`, `GET /api/motion` and `GET /api/motion/history/` ar
 reads of normalized running, strength, sleep-duration, resting-HR and HRV data.
 There is no browser login, owner cookie, session bridge or Access requirement.
 
-This is a local implementation change, not a deployment. Cloudflare runtime,
-hosted processing/cache recipients and production deployment remain separately
-gated. See [the current roadmap](motion-roadmap.md). Both databases, ingestion and
+The owner approved a public feature-branch Cloudflare deployment and explicitly
+approved storing both restricted reader credentials in Cloudflare Hyperdrive.
+The existing main-branch Pages production deployment and domain remain unchanged. See [the current roadmap](motion-roadmap.md). Both databases, ingestion and
 logging systems remain independent. No new synchronization or always-on backend.
 
 ## Run locally
@@ -23,7 +23,8 @@ Without a configured source, that source displays unavailable independently.
 Next.js 15.5.29 runs server routes; public portfolio pages still prerender where
 possible. Build with `npm run build`, preview with `npm start`. Static `out/`
 deployment cannot serve Motion. The legacy `vercel.json` is not the hosting plan.
-No Cloudflare adapter or resources have been configured. Cloudflare is retained.
+The feature runtime uses OpenNext 1.20.19 and Wrangler 4.169.0 on Cloudflare Workers.
+See [feature deployment](motion-cloudflare.md) for resources, TLS, privacy and rollback.
 
 ## Public read contract
 
@@ -107,8 +108,9 @@ Status derives from the original successful `readAt`; stale values never receive
 new successful timestamp. Values over 24 hours old are hidden. Cold source failures
 are unavailable. Invalidation affects only the selected source, never ingestion.
 A cache-version bump isolates old entries but does not physically purge them.
-Local `.next/cache` stays ignored and mode 0700. Hosted retention, purging and
-cross-isolate behavior remain unverified and require the approved hosting step.
+Local `.next/cache` stays ignored and mode 0700. On Workers, independent private
+SQLite Durable Objects cache normalized source DTOs with the same TTLs and original
+read timestamps. Details and retention limits are in [deployment](motion-cloudflare.md).
 
 `readAt` is database-read freshness. Wearable days separately retain `observedAt`,
 nullable `cutoffAt`, provisional/closed state and availability. Neither timestamp
@@ -167,9 +169,9 @@ bodies, measurements, credentials or driver exceptions. These establish local
 application-to-database behavior, not deployed Cloudflare behavior.
 
 Owner confirmation now authorizes public display of the named dashboard metrics.
-No public deployment occurred. Before release, reconcile backend recipient/privacy
-notices with the actual public portfolio host/cache, retention/deletion and public
-recipients. Existing Google Health hosted-assessment uncertainty remains recorded;
+The feature deployment publishes normalized dashboard metrics to anyone visiting.
+Cloudflare processes requests, restricted Hyperdrive credentials and cached normalized
+DTOs as described in [deployment](motion-cloudflare.md). Existing Google Health hosted-assessment uncertainty remains recorded;
 this audience decision does not claim a provider-policy determination.
 
 ## Motion v5 alignment and treadmill correction
