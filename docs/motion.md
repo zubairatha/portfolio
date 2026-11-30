@@ -203,6 +203,42 @@ nullable `cutoffAt`, provisional/closed state and availability. Neither timestam
 is a device-sync watermark. Strength last-update timestamps are not projected or
 inferred from workout dates; the UI states that limitation explicitly.
 
+### Schedule cache deployment evidence — November 30, 2026
+
+- Source commit: [4a57d6c](https://github.com/zubairatha/portfolio/commit/4a57d6c5b4b979a2c98fad0ff90c5761adfffabe)
+  on `feature/motion-phase-5-data-access-design`.
+- Feature URL: https://portfolio-motion-feature.zubair-atha09.workers.dev/motion/.
+  Worker version: `6bb1c49d-6a28-4b0b-a8d6-9c2d80b27cbf`;
+  `MOTION_WEARABLE_CACHE_POLICY=schedule` enabled.
+- All 27 synthetic tests, typecheck/lint, both-mode local HTTP checks, SQLite
+  restart tests, isolated builds, exact-bundle workerd smoke and credential scans
+  passed. The clean build helper and active dev `.next` were preserved.
+- Hosted route/assets, source/history availability, cache reuse, independent
+  protected invalidation, anonymous rejection and range validation passed.
+  Strength refreshed after 60 seconds while Fitbit retained its cached read.
+  A subsequent 308-second comparison confirmed Fitbit reuse beyond the former
+  300-second TTL, with strength independently refreshing.
+- The first immediate post-deployment same-read assertion failed once. Repeated
+  reads, a separate post-invalidation sequence and the complete acceptance rerun
+  passed. The transient was not reproduced; its cause was not established.
+  Payloads and credentials stayed in memory; no health measurements were logged.
+- Exact checkpoint transitions, failure cases and switching off are verified
+  synthetically; no hosted checkpoint transition or hosted off/on cycle is claimed.
+  Existing Free-plan CPU uncertainty remains; these checks are not load acceptance.
+
+Repeat hosted acceptance with the existing local administrative configuration:
+
+```sh
+MOTION_HOSTED_URL=https://portfolio-motion-feature.zubair-atha09.workers.dev \
+  node scripts/motion/verify-hosted.mjs --expiry --schedule
+```
+
+This uses protected source-cache invalidation, then waits to test one-minute
+strength expiry and Fitbit reuse beyond five minutes. Run outside a checkpoint
+window; if a checkpoint changes during the long comparison, it reports an
+inconclusive failure rather than claiming reuse. No production Pages/domain,
+backend, billing or credential configuration changed during deployment.
+
 ## Metric and presentation semantics
 
 - Explicit RUNNING and TREADMILL sessions supply running distance; the owner
