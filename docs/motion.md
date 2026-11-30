@@ -96,6 +96,35 @@ No ingestion credential is reused. Never disable certificate verification.
 
 ## Caches and freshness
 
+### Issue #8 decision — November 30, 2026
+
+Backend notifications and prepared-snapshot integration are deferred; retain the
+current request-driven independent caches and existing TTLs. The issue remains
+open. See the [decision comment](https://github.com/zubairatha/portfolio/issues/8#issuecomment-7291440990)
+and [preserved experiment/findings](https://github.com/zubairatha/portfolio/blob/feature/motion-update-driven-snapshots/docs/motion-snapshot-experiment.md)
+on `feature/motion-update-driven-snapshots` (`c673853`). No experiment is wired
+into this branch's application or deployment.
+
+With one history window per source and continuous visitor-driven refreshes,
+current TTLs imply approximately 1,728 primary source SELECTs/day (~1.7% of the
+100,000-statement Hyperdrive Free daily allowance), not measured account usage.
+Sparse traffic uses less; overlapping refreshes, failures, additional history
+windows or cache-size rejection can increase usage. Queries return batches of
+records: adding rows increases query/payload cost before it increases window count.
+Existing collection/history caps remain fail-closed; oversized cache values can
+prevent successful caching and cause repeated database refreshes.
+
+Reliable source notifications would add backend change tracking, authenticated
+delivery and recovery complexity; thin snapshot reads would still consume visitor
+Worker/DO requests. The demonstrated query pressure does not currently justify
+that integration. Rendering CPU remains a separate unresolved issue: the local
+experiment proved the data-free shell can prerender, not that hosted CPU/navigation
+acceptance passes. Static-shell delivery can be investigated independently.
+Longer TTLs trade delayed updates for fewer reads; none have been changed.
+Revisit #8 when measured load, history growth or freshness requirements warrant it.
+
+### Current behavior
+
 Local Next.js `unstable_cache` caches normalized successful reads independently:
 wearable 300 seconds, strength 60 seconds. Keys include source/contract version,
 range and a hash of configuration plus MOTION_CACHE_VERSION. Exceptions escape
