@@ -52,8 +52,7 @@ transaction. Concurrent changes and differently aged windows may require an
 administrative source invalidation followed by another read.
 
 The public read responses use `Cache-Control: no-store`; no public CDN response
-cache has been introduced. The page also remains no-store/noindex pending hosted
-cache review. No search-engine indexing change is implied by anonymous access.
+cache has been introduced. The page also remains no-store/noindex. No search-engine indexing change is implied by anonymous access.
 No wildcard CORS access is configured.
 
 ## Administrative invalidation and secret boundaries
@@ -90,7 +89,7 @@ broader strength-set metadata privileges than the DTO; explicit projections keep
 those fields out of responses. Revisit the single-owner policy model before ever
 adding another owner.
 
-The driver restricts project/role/pooler host, port 6543, URL options and database;
+The local driver restricts project/role/pooler host, port 6543, URL options and database;
 disables prepared statements for Supabase transaction pooling; verifies TLS and
 hostname using the included public Supabase Root 2021 CA; and sets one connection
 per source, read-only defaults and five-second connection/statement timeouts.

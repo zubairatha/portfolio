@@ -18,11 +18,12 @@ const clear = async source => {
   });
   assert.equal(response.status,200,'Protected source invalidation');
 };
-for(const path of ['/','/motion/','/about/','/blog/','/projects/','/frames/']) {
+for(const path of ['/','/motion/','/about/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
   const response=await fetch(`${base}${path}`,{signal:AbortSignal.timeout(30_000)});
   assert.equal(response.status,200,`Portfolio route ${path}`);
   const html=await response.text();
   for(const key of ['MOTION_READ_TOKEN','MOTION_WEARABLE_DATABASE_URL','MOTION_STRENGTH_DATABASE_URL'])if(process.env[key])assert.ok(!html.includes(process.env[key]),'Credential-free HTML');
+  if(path==='/blog/') { assert.ok(html.includes('retrieval1') && html.includes('zelo'),'Prerendered blog entries preserved'); }
   if(path==='/motion/') {
     assert.match(html,/Fitbit Air/);
     const script=html.match(/src="([^\"]*\/_next\/static\/[^\"]+\.js)"/);

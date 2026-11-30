@@ -4,6 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import nextEnv from '@next/env';
+if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Use Node >=22.12 for Cloudflare tooling (Node 24 LTS recommended)');
 process.umask(0o077);
 const action = process.argv[2];
 const branch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();

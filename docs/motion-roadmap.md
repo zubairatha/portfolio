@@ -20,7 +20,7 @@ production changes remain outside this approval.
   no owner cookie, sign-in/out button or session expiry.
 - Restricted server-only readers; independent 300s/60s source caches; explicit SQL
   projections; normalized DTOs; sanitized errors and independent unavailable states.
-- Public reads remain no-store while hosted cache design is pending. The browser
+- Public reads remain no-store; private source caches persist in Durable Objects. The browser
   can refresh its view; only a bearer-authenticated administrator invalidates caches.
 - Full-history discovery with existing grants, <=366-day windows, stable merges
   and explicit overflow/deadline limits. All-time baseline and EMA seed gaps closed.

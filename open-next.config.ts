@@ -7,4 +7,5 @@ const config = defineCloudflareConfig({
   incrementalCache: staticAssetsIncrementalCache,
   enableCacheInterception: true,
 });
+// Use Postgres.js’s Workers transport and async WebCrypto for Hyperdrive.
 export default config;

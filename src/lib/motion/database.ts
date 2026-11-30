@@ -34,6 +34,8 @@ export async function querySource(source: Source, query: string, values: string[
     }
     client = postgres(connection, { ssl: worker ? false : { rejectUnauthorized: true, ca: SUPABASE_CA }, prepare: false,
       max: 1, idle_timeout: 20, connect_timeout: 5, max_lifetime: 300,
+      // Every projection returns one builtin JSONB value; no array-type discovery.
+      fetch_types: !worker,
       // The reader roles also enforce these defaults at the database level.
       connection: worker ? {} : { application_name: "portfolio-motion", statement_timeout: 5000, default_transaction_read_only: true },
       onnotice: () => {},
@@ -41,12 +43,27 @@ export async function querySource(source: Source, query: string, values: string[
     if (!worker) clients.set(source, client);
   }
   // A single statement gives each source a consistent snapshot. No cross-project transaction.
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const rows = await client.unsafe(query, values);
+    const pending = client.unsafe(query, values);
+    const rows = worker ? await Promise.race([pending, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error("MOTION_READ_TIMEOUT"), { code: "MOTION_READ_TIMEOUT" })), 7000);
+    })]) : await pending;
     if (rows.length !== 1) throw new Error("INVALID_SOURCE_DATA");
     return rows[0].payload;
+  } catch (error) {
+    // Diagnostic metadata only: never log driver messages, SQL, parameters or URLs.
+    if (worker) {
+      const code = (error as { code?: unknown })?.code;
+      console.error("MOTION_DATABASE_ERROR", source, typeof code === "string" && /^[A-Z0-9_]{1,64}$/.test(code) ? code : "UNKNOWN");
+    }
+    throw new Error("MOTION_SOURCE_UNAVAILABLE");
   } finally {
-    // Worker sockets belong to one request; never reuse them across requests.
-    if (worker) await client.end({ timeout: 1 }).catch(() => {});
+    if (timer) clearTimeout(timer);
+    // Finish request-owned sockets without holding the response open for teardown.
+    if (worker) {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      getCloudflareContext().ctx.waitUntil(client.end({ timeout: 0 }).catch(() => {}));
+    }
   }
 }

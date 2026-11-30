@@ -13,8 +13,13 @@ The main-branch Pages site (`zubairatha`) and production custom domain are uncha
   `motion-feature-strength`. Each stores only its existing restricted reader login;
   database roles, forced RLS, grants and ingestion remain unchanged. Each origin uses
   the included public Supabase CA, `verify-full` hostname/certificate validation,
-  five-origin-connection limit, and disabled Hyperdrive query caching.
-- The Worker receives internal Hyperdrive bindings, not the original database URLs.
+  five-origin-connection limit, and disabled Hyperdrive query caching. Hyperdrive
+  connects to each project’s direct PostgreSQL endpoint on 5432 as `motion_reader`,
+  following Cloudflare’s Supabase integration guidance; local Node retains the
+  existing transaction-pooler endpoint.
+- Postgres.js 3.4.9 uses its Workers transport and asynchronous WebCrypto for internal
+  Hyperdrive sockets. Builtin JSONB projections need no array-type discovery.
+  The Worker receives internal Hyperdrive bindings, not the original database URLs.
   Cloudflare's internal binding connection delegates encrypted origin transport to
   Hyperdrive. Local Node retains its direct, verified TLS transaction-pooler path.
 - Two private SQLite Durable Object IDs, one per source, cache normalized DTOs and
@@ -30,7 +35,10 @@ The main-branch Pages site (`zubairatha`) and production custom domain are uncha
   changes its generation, preventing in-flight writes from restoring cleared data.
   A version bump alone does not delete old entries. Purge both sources before retiring
   a deployment; deleting/redeploying Worker code alone does not delete DO storage.
-- Worker observability is disabled. Application errors remain sanitized. Cloudflare
+- Worker observability is disabled. Application errors remain sanitized; optional
+  live tails receive only source names and allowlisted error codes, never SQL, values
+  or driver messages. Reads have a seven-second application deadline, in addition to
+  database role timeouts; request-owned socket teardown runs through waitUntil. Cloudflare
   processes operational request metadata under its service policies. Credentials
   stay out of Git, build artifacts, browser code and command-line arguments.
 
@@ -43,6 +51,8 @@ limits and cause errors; no paid upgrade or billing change is authorized.
 [Hyperdrive pricing](https://developers.cloudflare.com/hyperdrive/platform/pricing/).
 Existing Google Health hosted-assessment uncertainty is not resolved by deployment.
 
+Hosted feature: https://portfolio-motion-feature.zubair-atha09.workers.dev/motion/
+
 ## Build and deploy
 
 Cloudflare tooling requires Node >=22.12; Node 24 LTS is recommended. Use a separately
@@ -54,7 +64,8 @@ existing health dispatcher CLI profile. Do not provision duplicate resources.
    and `npm run lint`.
 2. `npm run build:cloudflare` builds a clean temporary source tree with actual
    dependency copies, excluding local env files, runtime caches and private files.
-   It copies only the generated `.open-next` output back. This is deliberate:
+   It also populates the read-only prerender cache under the static assets directory
+   before copying the generated `.open-next` output back. This is deliberate:
    OpenNext can embed build environment files in its server artifact.
 3. `npm run check:cloudflare` produces a minified dry-run bundle under ignored
    `.private/cloudflare/bundle`. `node scripts/motion/scan-public.mjs --cloudflare`
@@ -83,3 +94,19 @@ using the protected endpoint, then disable the feature Worker public endpoint an
 remove only these feature resources. Revoke or rotate the restricted reader
 credentials if their hosted use is no longer authorized; preserve the independent
 backends and dispatcher. Wrangler configuration contains resource IDs, never secrets.
+
+## Verified feature acceptance
+
+Verified on the public Worker: portfolio routes/assets and prerendered blog entries,
+both fresh restricted sources, complete history, same-read cache reuse, strength-only
+invalidation, anonymous invalidation rejection and malformed-range rejection.
+The 60s strength expiry refreshed independently while wearable stayed cached.
+Native Chrome displayed the live Fitbit header and all four populated sections.
+No synthetic workouts or backend writes were used.
+
+The final bundle uses the Workers driver export with asynchronous WebCrypto and no
+array-type discovery. Sampled requests completed successfully, but some cold
+invocations still exceeded Workers Free's advertised 10ms CPU allowance; warm reads
+were much lower. This is **not load acceptance** or a guarantee of free-plan CPU
+headroom. The feature may encounter platform throttling under traffic. No paid plan
+was enabled. Reassess this before any production-domain cutover.

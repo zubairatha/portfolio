@@ -63,8 +63,10 @@ npm run build
 ```
 
 Deploy with a supported Next.js Node runtime. Existing public pages are
-prerendered where possible; the private Motion API runs on the server. Cloudflare
-hosting is retained, but its Next.js runtime configuration is still pending.
+prerendered where possible; the public Motion API uses server-only restricted readers.
+The feature branch deploys through OpenNext to Cloudflare Workers with Hyperdrive
+and independent private source caches. Cloudflare tooling requires Node 22.12+
+(Node 24 LTS recommended); see [feature deployment](docs/motion-cloudflare.md).
 Static-only `out/` deployment cannot serve Motion. The existing `vercel.json` is a
 legacy static configuration, not the deployment plan for this branch. No hosting
 deployment is performed by a local build.

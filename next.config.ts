@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
+  // Let Node / the Cloudflare adapter resolve the driver for its runtime.
+  serverExternalPackages: ["postgres"],
   // Motion uses a Node.js runtime; existing pages may still be prerendered.
   distDir: process.env.MOTION_VERIFY === "1" ? ".next-motion-verify" : ".next",
   async headers() {

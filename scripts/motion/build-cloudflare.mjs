@@ -27,6 +27,8 @@ try {
     child.on('error', reject); child.on('exit', resolve);
   });
   if (code !== 0) throw new Error('CLOUDFLARE_BUILD_FAILED');
+  // Populate prerender entries for the read-only static-assets cache before upload.
+  await cp(join(directory, '.open-next/cache'), join(directory, '.open-next/assets/cdn-cgi/_next_cache'), { recursive: true });
   await rm(resolve(root, '.open-next'), { recursive: true, force: true });
   await cp(join(directory, '.open-next'), resolve(root, '.open-next'), { recursive: true });
   console.log('Cloudflare artifact prepared from source without local environment files or caches.');
