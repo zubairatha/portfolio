@@ -17,6 +17,7 @@
     "build:cloudflare": "node scripts/motion/build-cloudflare.mjs",
     "check:cloudflare": "node scripts/motion/cloudflare-admin.mjs check",
     "test:cloudflare": "node scripts/motion/verify-cloudflare.mjs",
+    "test:motion-schedule": "node scripts/motion/verify-scheduled-cache.mjs",
     "deploy:cloudflare": "node scripts/motion/cloudflare-admin.mjs deploy",
     "test:cloudflare-hosted": "node scripts/motion/verify-hosted.mjs"
   },

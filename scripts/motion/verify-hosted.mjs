@@ -51,5 +51,22 @@ if(process.argv.includes('--expiry')) {
   assert.equal(refreshed.wearable.readAt,third.wearable.readAt);
   assert.notEqual(refreshed.strength.readAt,third.strength.readAt);
   assert.equal(refreshed.strength.status,'fresh');
-  console.log('Hosted 60-second strength cache expiry refreshed independently of the 300-second wearable cache.');
+  console.log('Hosted 60-second strength cache expiry refreshed independently of wearable reuse.');
+}
+if(process.argv.includes('--schedule')) {
+  // Keep payloads in memory. Prove reuse beyond the old 300s TTL outside a
+  // checkpoint transition; a transition is reported as inconclusive, never a pass.
+  const baseline=await read('/api/motion/');
+  const checkpoint=now=>{
+    const cycle=14_400_000,first=Math.floor((now-1_800_000)/cycle)*cycle+1_800_000;
+    return first+Math.min(3,Math.floor((now-first)/300_000))*300_000;
+  };
+  const bucket=checkpoint(Date.now());
+  console.log('Checking hosted wearable reuse beyond five minutes; source payloads remain in memory.');
+  for(let i=0;i<11;i++)await new Promise(resolve=>setTimeout(resolve,28_000));
+  assert.equal(checkpoint(Date.now()),bucket,'Checkpoint changed: rerun the long-reuse check outside a refresh window');
+  const later=await read('/api/motion/');
+  assert.equal(later.wearable.readAt,baseline.wearable.readAt,'Schedule mode must reuse wearable beyond the original 300s TTL');
+  assert.notEqual(later.strength.readAt,baseline.strength.readAt,'Strength retains independent expiry');
+  console.log('Hosted wearable reused its original successful read beyond five minutes; strength refreshed independently.');
 }

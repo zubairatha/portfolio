@@ -36,7 +36,8 @@
 	],
 	"vars": {
 		"MOTION_RUNTIME": "cloudflare",
-		"MOTION_CACHE_VERSION": "feature-1"
+		"MOTION_CACHE_VERSION": "feature-1",
+		"MOTION_WEARABLE_CACHE_POLICY": "schedule"
 	},
 	"hyperdrive": [
 		{

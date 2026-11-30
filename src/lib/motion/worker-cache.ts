@@ -1,4 +1,5 @@
 import "server-only";
+import { readScheduledCache } from "./scheduled-cache";
 type Source = "wearable" | "strength";
 type Entry<T> = { readAt: string; data: T };
 type Namespace = { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
@@ -13,6 +14,9 @@ async function stub(source: Source) {
 export async function readWorkerSource<T>(source: Source, key: string, ttl: number, load: () => Promise<T>): Promise<Entry<T>> {
   return readThroughWorkerCache(await stub(source), key, ttl, load);
 }
+export async function readScheduledWorkerSource<T>(key: string, load: () => Promise<T>): Promise<Entry<T>> {
+  return readScheduledCache(await stub("wearable"), key, load);
+}
 export async function readThroughWorkerCache<T>(cache: { fetch(request: Request): Promise<Response> }, key: string, ttl: number, load: () => Promise<T>): Promise<Entry<T>> {
   const url = `https://motion-cache/read?key=${key}`;
   const response = await cache.fetch(new Request(url));
@@ -21,7 +25,7 @@ export async function readThroughWorkerCache<T>(cache: { fetch(request: Request)
   const age = entry ? Date.now() - Date.parse(entry.readAt) : Infinity;
   if (entry && age >= -60_000 && age < ttl * 1000) return entry;
   try {
-    const data = await load(), result = { readAt: new Date().toISOString(), data };
+    const data = await load(), result = { readAt: new Date(Date.now()).toISOString(), data };
     // Cache persistence is independent of a successful database read. A generation
     // mismatch rejects an obsolete write; it never undoes source invalidation.
     await cache.fetch(new Request(url, { method: "PUT", body: JSON.stringify({ generation, entry: result }) })).catch(() => {});

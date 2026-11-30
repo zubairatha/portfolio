@@ -125,8 +125,9 @@ Revisit #8 when measured load, history growth or freshness requirements warrant 
 
 ### Current behavior
 
-Local Next.js `unstable_cache` caches normalized successful reads independently:
-wearable 300 seconds, strength 60 seconds. Keys include source/contract version,
+Wearable defaults to the server-only schedule policy described below. With it
+disabled, local Next.js `unstable_cache` retains the original wearable 300-second
+policy. Strength retains its 60-second policy in both modes. Keys include source/contract version,
 range and a hash of configuration plus MOTION_CACHE_VERSION. Exceptions escape
 cached functions, preserving last-good entries. Revalidation is request-driven and
 may serve a previous result while refreshing. No new scheduled task is created.
@@ -136,8 +137,66 @@ new successful timestamp. Values over 24 hours old are hidden. Cold source failu
 are unavailable. Invalidation affects only the selected source, never ingestion.
 A cache-version bump isolates old entries but does not physically purge them.
 Local `.next/cache` stays ignored and mode 0700. On Workers, independent private
-SQLite Durable Objects cache normalized source DTOs with the same TTLs and original
-read timestamps. Details and retention limits are in [deployment](motion-cloudflare.md).
+SQLite Durable Objects cache normalized source DTOs with the selected policy and
+original read timestamps. Local schedule mode uses bounded process-local memory,
+shared within that Node process; it does not persist health data to disk. Details
+and existing deployment retention limits are in [deployment](motion-cloudflare.md).
+
+### Fitbit schedule cache and its off switch
+
+`MOTION_WEARABLE_CACHE_POLICY=schedule` enables request-driven checks at
+00:30/00:35/00:40/00:45 UTC and every four hours thereafter, aligned with the
+existing wearable sync dispatch at `17 */4 * * *`. This is 03:30–03:45,
+07:30–07:45, etc. in EST; local times shift one hour in EDT. No new cron is added.
+Each range is refreshed by the first visitor after a new checkpoint; missed
+checkpoints require one current read, not replay. Between windows, reuse the last
+successful copy. The buffer is a policy choice, not proof the sync completed.
+
+Set **`MOTION_WEARABLE_CACHE_POLICY=ttl` to turn this off** and return wearable
+reads to the original 300-second cache. The setting is in `wrangler.jsonc` for
+Cloudflare and may be overridden in ignored `.env.local` for local Node. Missing
+configuration defaults to `schedule`; unknown values fall back to `ttl`. There is
+no frontend switch or credential. Local config changes require a server restart;
+hosted changes require applying the updated Worker configuration through the
+existing reviewed feature build/deploy workflow. Saying “turn off Fitbit schedule
+caching” means make this one setting `ttl` in the relevant environment; it does
+not mean disabling all caching. No backend edit, new secret or source invalidation
+is required. The two policies use separate cache records, so old scheduled entries
+cannot be reused as five-minute TTL entries; existing TTL entries still age normally.
+
+The shared private cache grants one 15-second refresh lease per range. Concurrent
+warm visitors may use last-good data while the winner reads; cold visitors wait
+up to eight seconds with bounded backoff, then return source unavailable if still
+waiting. Abandoned leases expire; invalidation or a newer lease rejects an old
+publication. A failed read or oversized replacement keeps last-good data and
+sets a five-minute retry cooldown, including after the final checkpoint and across
+DO restarts. Failed/over-age cold reads return unavailable during that cooldown.
+Lease/cooldown state is private and limited to 128 scheduled range records per
+source object, separate from the existing TTL cache records. No database work is
+performed while holding the DO's concurrency gate. Cold waiting adds bounded DO
+requests; this change is not a CPU/load acceptance claim.
+
+`readAt` records the start of a scheduled source read, so an in-flight query crossing
+a checkpoint cannot claim it started after that checkpoint. Cache reuse, failure
+and publication do not renew this timestamp. Fresh/stale classification still uses
+300 seconds for wearable; deliberate schedule reuse can therefore be marked stale.
+The 24-hour serving bound and independent wearable observation timestamps remain.
+This is not a promise of physical deletion at 24 hours; existing lazy pruning remains.
+
+A sync finishing inside the checking window is discovered by a later read. A sync
+finishing after it, or a manual correction between windows, may wait until the next
+window (unless the source is administratively invalidated). Scheduled database
+verification does not establish device freshness or whole-sync completion. Cold
+bootstrap, date-range rollover, retries and cache eviction add reads beyond the
+ideal four checks × six cycles = 24 reads/day per history window. Strength and
+the public no-store response policy are unchanged. Backend notification work in
+#8 remains deferred; this is a separate cache policy.
+
+Synthetic verification: `npm test` covers checkpoint boundaries, EST/EDT, skip-ahead,
+late syncs, range keys, outages/cooldown, concurrent visitors, expired leases,
+invalidation, retention, size rejection and the TTL fallback. Node >=22.12:
+`npm run test:motion-schedule` exercises the real SQLite workerd cache, restart,
+cooldown persistence and purge fencing without database credentials or health data.
 
 `readAt` is database-read freshness. Wearable days separately retain `observedAt`,
 nullable `cutoffAt`, provisional/closed state and availability. Neither timestamp
