@@ -5,7 +5,7 @@ A personal portfolio built with Next.js, TypeScript, Tailwind CSS, and MDX. Incl
 ## Run locally
 
 Requires Node.js 20+ and npm. No environment variables are required for the public
-portfolio. The optional private Motion API needs server-only configuration; see
+portfolio. The Motion dashboard reads publicly through server-only database configuration; see
 [Motion setup](docs/motion.md).
 
 ```bash
@@ -16,6 +16,12 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+The Motion dashboard is available at `/motion/` without login, including its
+normalized activity data. Use `npm run dev` (or `npm run motion:dev`) and open
+http://localhost:3000/motion/. Existing restricted database credentials stay in
+ignored `.env.local`; the cache-invalidation token remains administrative only.
+See [Motion](docs/motion.md) for data semantics and hosting acceptance.
 
 ## Customize
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 
-/** Private API credential, distinct from both database passwords. Never put it in client code. */
+/** Administrative invalidation credential, distinct from both database passwords. Never put it in client code. */
 export function authorizeMotion(header: string | null): "authorized" | "unauthorized" | "unconfigured" {
   const expected = process.env.MOTION_READ_TOKEN;
   if (!expected || expected.length < 32) return "unconfigured";

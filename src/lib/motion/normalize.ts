@@ -52,6 +52,7 @@ function duration(value: unknown): number | null {
 export function normalizeWearable(input: unknown): WearableData {
   const data = object(input);
   return {
+    historyStart: data.historyStart == null ? null : civilDate(data.historyStart),
     days: array(data.days, 366).map(value => {
       const row = object(value);
       return {

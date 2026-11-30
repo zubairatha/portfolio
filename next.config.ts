@@ -4,7 +4,15 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   // Motion uses a Node.js runtime; existing pages may still be prerendered.
-  distDir: ".next",
+  distDir: process.env.MOTION_VERIFY === "1" ? ".next-motion-verify" : ".next",
+  async headers() {
+    return [{ source: "/motion/:path*", headers: [
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Frame-Options", value: "DENY" },
+    ] }];
+  },
 };
 
 export default nextConfig;

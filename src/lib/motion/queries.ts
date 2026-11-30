@@ -10,7 +10,7 @@ with days as (
     source_record->'exercise'->'metricsSummary'->'distanceMillimeters' as distance,
     source_record->'exercise'->>'activeDuration' as active_duration
   from health_private.workouts
-  where day >= $1::date and day < $2::date and exercise_type = 'RUNNING'
+  where day >= $1::date and day < $2::date and exercise_type in ('RUNNING', 'TREADMILL')
   order by start_time, record_id limit 10001
 ), sleep_processing as (
   select day, case
@@ -20,6 +20,7 @@ with days as (
   from health_private.sleep_sessions where day >= $1::date and day < $2::date group by day
 )
 select jsonb_build_object(
+  'historyStart',(select min(day) from health_private.daily_activity),
   'days', coalesce((select jsonb_agg(jsonb_build_object(
     'date',day,'dayStatus',day_status,'observedAt',observed_at,'cutoffAt',cutoff_at,
     'sleepMinutes',sleep_minutes,'sleepProcessing',coalesce((select status from sleep_processing p where p.day=days.day),'unknown'),
@@ -62,6 +63,7 @@ with sessions as (
   order by canonical_name,id limit 2001
 )
 select jsonb_build_object(
+  'historyStart',(select min(workout_date) from strength.sessions),
   'exercises',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',canonical_name,
     'equipment',equipment,'muscleGroups',muscle_groups,'loadConvention',load_convention)
     order by canonical_name,id) from exercises),'[]'::jsonb),

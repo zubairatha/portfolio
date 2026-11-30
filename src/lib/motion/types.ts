@@ -24,7 +24,7 @@ export type Run = {
   activeSeconds: number | null;
   elapsedPaceSecondsPerKm: number | null;
 };
-export type WearableData = { days: WearableDay[]; runs: Run[] };
+export type WearableData = { historyStart: string | null; days: WearableDay[]; runs: Run[] };
 
 export type LoadBasis = "total" | "per_hand" | "stack" | "bodyweight" | "assistance" | "unknown";
 export type Exercise = {
@@ -42,9 +42,13 @@ export type StrengthRecord = StrengthSet & {
   metric?: "heaviest" | "heaviest_at_reps"; repTarget?: number | null;
 };
 export type StrengthData = {
+  historyStart: string | null;
   exercises: Exercise[]; sessions: StrengthSession[]; sets: StrengthSet[];
   topSets: StrengthRecord[]; personalRecords: StrengthRecord[];
 };
+
+/** Full discovered history, assembled from requests of at most 366 civil dates. */
+export type MotionHistory = MotionSnapshot & { historyComplete: { wearable: boolean; strength: boolean } };
 export type SourceResult<T> =
   | { status: "fresh" | "stale"; readAt: string; data: T }
   | { status: "unavailable"; readAt: null; data: null };

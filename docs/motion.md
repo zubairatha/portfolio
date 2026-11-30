@@ -1,176 +1,205 @@
-# Motion data access layer
+# Motion dashboard and data access
 
-Phase 5 implements private Next.js server-side reads. There is no dashboard yet
-and no scheduled work. Both ingestion pipelines and databases remain independent.
+## Audience and current status
 
-## Runtime
+The owner explicitly confirmed that anyone visiting `/motion/` should be able to
+view the real activity dashboard without logging in. This supersedes the earlier
+owner-only plan. `/motion/`, `GET /api/motion` and `GET /api/motion/history/` are public
+reads of normalized running, strength, sleep-duration, resting-HR and HRV data.
+There is no browser login, owner cookie, session bridge or Access requirement.
 
-The portfolio now needs a Next.js Node runtime: `npm run build` then `npm start`.
-Existing routes can still be prerendered. `out/` is no longer a deployment artifact.
-Cloudflare hosting is retained; its exact Pages/Workers setup still needs inspection.
-The existing `vercel.json` remains a legacy static configuration and is not the
-deployment target for Motion. A static-only Cloudflare Pages deployment must not
-receive this branch until hosting has been configured for a supported Next.js runtime.
-Validate the deployed host's persistent Data Cache behavior before release.
+This is a local implementation change, not a deployment. Cloudflare runtime,
+hosted processing/cache recipients and production deployment remain separately
+gated. See [the current roadmap](motion-roadmap.md). Both databases, ingestion and
+logging systems remain independent. No new synchronization or always-on backend.
 
-Server-only modules live in `src/lib/motion/`. SQL is parameterized and uses
-explicit response projections. One SQL statement per source gives a consistent
-source snapshot. No query writes or calls ingestion/logging functions.
+## Run locally
 
-## Private endpoint
+Use `npm run dev` or `npm run motion:dev`, then open
+`http://localhost:3000/motion/`. No token or login is needed in the browser.
+Both restricted database URLs already exist in ignored `.env.local` (0600).
+Without a configured source, that source displays unavailable independently.
 
-`GET /api/motion?start=2026-11-01&endExclusive=2026-11-30`
+Next.js 15.5.29 runs server routes; public portfolio pages still prerender where
+possible. Build with `npm run build`, preview with `npm start`. Static `out/`
+deployment cannot serve Motion. The legacy `vercel.json` is not the hosting plan.
+No Cloudflare adapter or resources have been configured. Cloudflare is retained.
 
-Supply `Authorization: Bearer <MOTION_READ_TOKEN>` over HTTPS. This is a private
-API credential for development and trusted callers, not a browser login system.
-Never embed it in client JavaScript, URLs or NEXT_PUBLIC variables. Phase 6 must
-add owner-session authentication before browser integration. Do not expose health
-data publicly. The API returns `private, no-store`, never CORS-wildcard access.
+## Public read contract
 
-Missing/short API credentials return 503; invalid credentials return 401. Access
-is checked before parsing ranges, touching databases or accessing data caches.
-Missing credentials for one database affect only that source. Both unavailable
-returns 503; partial availability returns 200 with independent source statuses.
-Responses never include database exceptions or provider payloads.
+`GET /api/motion?start=2026-11-01&endExclusive=2026-11-30` accepts inclusive start /
+exclusive end civil dates in America/Detroit, at most 366 dates per request, ending
+no later than tomorrow. Default is the most recent 30 dates including today.
+No authorization header is required. Both unavailable returns 503; partial source
+availability returns 200. Invalid ranges return 400. Errors are sanitized.
 
-Dates are civil `YYYY-MM-DD` values, with an inclusive start and exclusive end.
-Default: last 30 dates through today in America/Detroit. Maximum: 366 dates per
-request. Fetch longer history in bounded windows; do not treat one window as all
-history. Exercise catalog and PRs are all-time, independent of the chart window.
-Row ceilings fail the source rather than silently truncate (10,000 rows per
-collection; 2,000 exercises). A future larger dataset needs pagination.
+`GET /api/motion/history/` takes no query parameters. Each normalized source exposes
+nullable `historyStart`, read using existing grants. Each source independently
+walks backward in windows of at most 366 days; stable IDs merge sessions, sets and
+comparison groups. Overlaps fail rather than duplicate data. All-time catalog/PRs
+come from the newest window. Oldest successful window read determines freshness.
 
-## Configuration and database provisioning
+Each window fails on collection overflow (10,000 rows, or 2,000 exercises), rather
+than silently truncating. Full history additionally fails a source at 32 windows,
+100,000 accumulated rows or a 25-second traversal deadline; an already-running SQL
+read retains its existing five-second timeout. Larger datasets need cursor reads
+or server-side aggregation. Partial history is not presented as complete and cannot
+invent an all-time baseline/EMA seed. The other source remains usable.
 
-1. Copy `.env.example` to ignored `.env.local`; use restrictive file permissions.
-2. Generate a unique random API token (at least 32 characters).
-3. Review `scripts/motion/health-reader.sql` for project
-   `movtwmeigbwnlxtlrarf`, and `strength-reader.sql` for project
-   `esokybdptwkyqdosxtal`. These are one-time provisioning scripts, not applied
-   migrations. Record their application in each source repository's migration
-   workflow before a live rollout. Do not apply either to the other project.
-4. Provision `motion_reader` separately in each database. The scripts deliberately
-   create NOLOGIN roles. Enable login and set unique generated passwords through
-   a secure administrator session; never put passwords in committed SQL, shell
-   arguments, tool output or logs. Never use postgres/service-role/ingestion keys.
-5. Copy each project's transaction-pooler host from its Connect dialog or authenticated
-   CLI link metadata. Use port
-   6543 and username `motion_reader.PROJECT_REF`. URL-encode passwords. The driver
-   rejects other roles/projects, URL options and non-pooler hosts, disables
-   prepared statements, verifies TLS and hostname against the included public Supabase
-   Root 2021 CA (expires April 26, 2031), limits each source pool to one connection,
-   and sets five-second connection/statement timeouts and read-only transactions.
-6. Verify with actual reader credentials: bounded SELECT succeeds, writes and
-   notes/revision-history reads fail, and anon/authenticated remain denied.
+History is a series of source snapshots, not a cross-window/cross-database
+transaction. Concurrent changes and differently aged windows may require an
+administrative source invalidation followed by another read.
 
-The reader roles have role-specific SELECT policies on private tables, no RLS
-bypass and no writer grants. Existing forced RLS remains enabled. The single-owner
-schemas have no tenant ID: the policy's `using (true)` is scoped only to this
-restricted SQL role, never anon/authenticated. Revisit before adding another owner.
-Health raw JSON is readable server-side for session metrics; strength's existing
-invoker views require set metadata privileges. Those privileges are broader than
-the DTO; explicit projections prevent raw JSON, input, provenance, source IDs and
-notes from being sent to callers. No Data API exposure or public RPC is introduced.
+The public read responses use `Cache-Control: no-store`; no public CDN response
+cache has been introduced. The page also remains no-store/noindex pending hosted
+cache review. No search-engine indexing change is implied by anonymous access.
+No wildcard CORS access is configured.
 
-## Caching, freshness and failures
+## Administrative invalidation and secret boundaries
 
-Next 15 `unstable_cache` caches successful normalized results independently:
-wearable 300 seconds, strength 60 seconds. Cache keys include source, contract
-version, dates and a hash of configuration plus `MOTION_CACHE_VERSION`. Credentials
-are never included as cleartext cache arguments. Authentication is outside the
-cache. Private data is never cached in the public HTML or response CDN.
+`POST /api/motion/revalidate?source=wearable` (or `strength`) still requires
+`Authorization: Bearer <MOTION_READ_TOKEN>`. Missing/short configuration returns 503;
+missing/invalid credentials return 401. Authorization precedes invalidation.
+This token is solely an administrative credential, never a public-read requirement.
+Do not embed it in frontend code, URLs or NEXT_PUBLIC variables. The browser's
+Refresh view button repeats the public GET and cannot invalidate server caches.
 
-Revalidation is demand-driven, not scheduled. It may return the previous result
-while refreshing. Exceptions escape the cache function to preserve last-good
-entries. DTO status is derived from the original successful `readAt`; an old
-result never gets a new freshness timestamp. Results over 24 hours old are hidden.
-A cold cache plus source failure returns unavailable. No custom persistent cache
-or guaranteed cross-host fallback is claimed. Cache retention/purging must be
-included in the privacy and deletion process.
+Database passwords, pooler URLs and the invalidation token stay server-only.
+Raw provider JSON, GPS, session notes, original input, provenance and revision
+snapshots are not exposed. Browser database roles still have no access; no public
+SQL schema or RPC was introduced. Public access is through explicit normalized
+application projections, not direct database grants.
 
-`POST /api/motion/revalidate?source=wearable` (or `strength`) with the same bearer
-credential invalidates only that source. The next GET reads it again. This never
-triggers Google refresh. Rotate the API token to revoke access; invalidate both
-source tags and increment the cache version on access/privacy changes. A version
-bump isolates old entries but does not itself erase them from host storage.
+## Existing provisioning — do not repeat
 
-`readAt` measures a database read, not a wearable sync. Each day retains
-`observedAt`, nullable `cutoffAt`, provisional/closed status and metric availability.
-Closed does not mean immutable. The pipeline reconciles three completed days;
-older upstream edits require deliberate ingestion refresh. No read layer can
-discover an upstream correction that has not reached the database.
+The owner environment already has distinct `motion_reader` logins/passwords in the
+two existing projects. Applied companion migrations:
 
-## Data semantics
+- Health: `20261129233205_motion_portfolio_reader.sql`.
+- Strength: `20261129233209_motion_portfolio_reader.sql`.
 
-- Running is explicit RUNNING sessions only. TREADMILL stays excluded until
-  validated. Millimeters become meters; daily total distance is never substituted.
-  Pace uses physical elapsed time including pauses and positive session distance.
-  Summary pace is summed elapsed time divided by summed distance of eligible runs.
-  Missing distances stay null; known distance is labelled incomplete if coverage
-  is missing/provisional or any run lacks distance. Multiple sessions are retained.
-- Calendar exposes wearable coverage separately from strength logging. No strength
-  entry means no logged workout, not verified rest. Before November 21, 2026 the
-  device is not tracked; missing history is not synthesized as inactivity.
-- Sleep uses normalized minutes asleep, not a fabricated score. Pending processing
-  is retained from sleep metadata. The ingestion summary already suppresses
-  overlapping/ambiguous sleep totals. Null and explicit zero remain distinct.
-- Resting HR uses bpm; daily HRV uses milliseconds. No invented recovery score,
-  medical inference, stage reconstruction or intraday heart-rate completeness.
-- Strength uses current database top-set/PR views and preserves load basis,
-  equipment key, reps and revision. No hand multiplier, bar addition, mixed-basis
-  volume or e1RM. Bodyweight, assistance, warmups and unknown loads are not PRs.
-  A correction can change any prior PR. Session IDs keep same-day workouts separate.
-- DTOs expose data; range filtering, EMA and presentation belong to Phase 6.
+Matching `scripts/motion/*-reader.sql` files are reference copies of applied
+migrations. Do not recreate roles or replay them. They deliberately show NOLOGIN
+creation; actual login/password setup was subsequently completed securely.
 
-## Privacy and validation
+Readers have restricted SELECT grants and role-specific policies, no RLS bypass,
+administrative or writer privileges. All ten source tables retain enabled/forced
+RLS; anon/authenticated access remains denied. Existing invoker views require
+broader strength-set metadata privileges than the DTO; explicit projections keep
+those fields out of responses. Revisit the single-owner policy model before ever
+adding another owner.
 
-Implementation approval does not publish health data. Before configuring live
-wearable delivery, extend the source privacy notice to cover portfolio runtime,
-hosting/cache provider, purpose, retention/deletion and owner-only access. The
-existing Google Health hosted-assessment uncertainty is not declared resolved.
-No Google credentials are needed here and none should be copied from ingestion.
+The driver restricts project/role/pooler host, port 6543, URL options and database;
+disables prepared statements for Supabase transaction pooling; verifies TLS and
+hostname using the included public Supabase Root 2021 CA; and sets one connection
+per source, read-only defaults and five-second connection/statement timeouts.
+No ingestion credential is reused. Never disable certificate verification.
 
-`npm test` runs synthetic normalization, calendar, source-failure, auth and SQL/RLS
-checks using PGlite. These do not establish hosted pooler connectivity or policy
-clearance. Also run `npm run typecheck`, `npm run lint`, `npm run build`, and private
-`npm run test:motion-http` (after building) before deployment. This starts and stops
-temporary localhost servers with synthetic API credentials and no database URLs.
-Test deployed authentication, separate outages,
-cache revalidation, late revisions and source freshness with actual restricted
-credentials before claiming end-to-end live success.
+## Caches and freshness
 
-## Local live setup verified — November 29, 2026
+Local Next.js `unstable_cache` caches normalized successful reads independently:
+wearable 300 seconds, strength 60 seconds. Keys include source/contract version,
+range and a hash of configuration plus MOTION_CACHE_VERSION. Exceptions escape
+cached functions, preserving last-good entries. Revalidation is request-driven and
+may serve a previous result while refreshing. No new scheduled task is created.
 
-The owner explicitly authorized reader provisioning and local runtime integration.
-Applied migrations: health `20261129233205`, strength `20261129233209`, both named
-`motion_portfolio_reader`. Matching migration files and private-access documentation
-were recorded in the two backend checkouts. No pipeline source or records changed.
+Status derives from the original successful `readAt`; stale values never receive a
+new successful timestamp. Values over 24 hours old are hidden. Cold source failures
+are unavailable. Invalidation affects only the selected source, never ingestion.
+A cache-version bump isolates old entries but does not physically purge them.
+Local `.next/cache` stays ignored and mode 0700. Hosted retention, purging and
+cross-isolate behavior remain unverified and require the approved hosting step.
 
-Each project has a distinct random password for its `motion_reader` login. Passwords
-were generated inside Postgres, returned only as PGP-encrypted ciphertext, and
-decrypted directly into ignored local `.env.local` (0600). Temporary handoff keys,
-ciphertexts, intermediate plaintext and CLI metadata were removed. Existing
-ingestion credentials were not reused. Server reads verify the pooler certificate
-and hostname; verification was never disabled to resolve the initial CA trust error.
+`readAt` is database-read freshness. Wearable days separately retain `observedAt`,
+nullable `cutoffAt`, provisional/closed state and availability. Neither timestamp
+is a device-sync watermark. Strength last-update timestamps are not projected or
+inferred from workout dates; the UI states that limitation explicitly.
 
-`npm run test:motion-live` verifies restricted login, read-only mode, no writer
-privileges, no RLS bypass, denied session-note access and live DTO validation.
-`npm run test:motion-live-http` starts temporary localhost production servers with
-the configured readers, tests both sources, cache reuse, source-specific invalidation
-and independent unavailable sources, and stops all servers. Output is pass/fail
-metadata only. These opt-in tests access private data in memory; never modify them
-to print responses. The local Data Cache is private under `.next/cache` (0700), and
-live HTTP tests use a restrictive process umask. No deployment was performed.
+## Metric and presentation semantics
 
-Hosted metadata confirms all ten source tables retain forced RLS, reader table-write
-privileges are zero and anon/authenticated table access is zero. Security advisors
-reported expected deny-by-default policy notices on tables the readers cannot use.
-Health also reports existing execute grants on `public.rls_auto_enable()`, confirmed
-to return `event_trigger`, which PostgreSQL cannot invoke as an ordinary RPC. It was
-not created or changed by these migrations. See the advisor explanation for
-[public definer execution](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable).
+- Explicit RUNNING and TREADMILL sessions supply running distance; the owner
+  confirmed treadmill classification should count as running. Daily total distance
+  is never substituted. Millimeters become
+  meters. Positive distance plus valid elapsed timestamps supports elapsed pace;
+  active duration is optional. Elapsed pace includes pauses. Range pace is summed
+  eligible elapsed time divided by summed eligible distance, not an average of paces.
+- At least one real RUNNING session supplied the required fields. Recording
+  reliability across sessions, treadmill distance calibration and exact device attribution
+  remain unproven. Known distance is labelled incomplete for missing/provisional
+  coverage or missing run distances. Null and measured zero stay distinct.
+- Calendar counts distinct activity days separately from session counts. Same-day
+  sessions stay distinct. Before November 21, 2026 is not tracked. Missing wearable
+  observation is not inactivity; no strength log is not verified rest.
+- Closed wearable days remain revisable. Existing synchronization runs six times
+  daily with three-day reconciliation; older upstream corrections require deliberate
+  refresh. The dashboard cannot discover corrections absent from the database.
+- Sleep uses measured duration, never a fabricated score. Pending processing is
+  retained. Existing ingestion suppresses overlapping/ambiguous totals. No sleep
+  stages, recovery score, medical inference or intraday HR completeness claim.
+- Strength PRs/top sets use database views, preserving exercise/equipment/load-basis
+  groups, reps and revisions. No per-hand doubling, bar addition, mixed-machine
+  comparison or e1RM. Warmup, unknown, bodyweight and assistance are excluded from
+  current PR eligibility. Corrections can change both PR and earliest eligible log.
+- Change is the absolute all-time best minus first eligible top-set load in the
+  same comparison group. It is independent of selected chart range. No invented
+  percentage or division by a zero baseline.
+- EMA uses alpha 0.5, initialized from the first valid observation, revealed after
+  three valid observations. Null emits a gap without updating EMA. Compute over
+  discovered history before slicing visible ranges. Distance charts show per-run
+  observations; there is no cumulative-mode dropdown. The pace headline is explicitly
+  labelled as the average for the selected range.
+- Chart selections support same-day sessions, pointer/touch, arrow/Home/End,
+  Previous/Next buttons and paged data tables. Existing light/dark themes are reused.
+  Visual/mobile/screen-reader acceptance remains pending available browser control.
 
-The public client bundles and prerendered HTML were scanned programmatically for
-the new token, URLs and passwords; none were present. Only local private API access
-is verified. Hosting deployment, deployed cache behavior and Phase 6 owner-session
-authentication remain separate work.
+## Verification and release boundaries
+
+`npm test`, `npm run typecheck`, `npm run lint`, `npm run build` and
+`npm run test:motion-http` cover synthetic contracts and localhost production HTTP.
+HTTP checks establish anonymous page/history reads and protected invalidation.
+`npm run test:motion-artifacts` compares public assets/prerendered output with
+configured credentials in memory and prints status only.
+
+Opt-in `npm run test:motion-live` and `npm run test:motion-live-http` use actual
+restricted readers in memory, testing DTOs, anonymous full-history reads, cache
+reuse, source-specific invalidation and independent outages. Never print response
+bodies, measurements, credentials or driver exceptions. These establish local
+application-to-database behavior, not deployed Cloudflare behavior.
+
+Owner confirmation now authorizes public display of the named dashboard metrics.
+No public deployment occurred. Before release, reconcile backend recipient/privacy
+notices with the actual public portfolio host/cache, retention/deletion and public
+recipients. Existing Google Health hosted-assessment uncertainty remains recorded;
+this audience decision does not claim a provider-policy determination.
+
+## Motion v5 alignment and treadmill correction
+
+RUNNING and TREADMILL share the existing session-distance and elapsed-time rules.
+Missing treadmill distance stays null and contributes no invented pace; unrelated
+exercise types remain excluded. Wearable cache contract v3 prevents reuse of
+RUNNING-only cached classifications. Strength caches and both backends are unchanged.
+
+The page follows motion-v5.html spacing, running/strength/rest chart aspect ratios,
+area fills, compact labels, calendar cell sizes and strength readout proportions.
+Freshness and chart-table controls remain available in expandable secondary UI.
+Custom single-select menus reuse the template paper/sage/clay tokens for both the
+closed control and open list, with keyboard navigation/typeahead/Escape support.
+Comparison selectors appear when multiple actual groups require disambiguation.
+Sleep duration and accurate coverage retain their verified semantics.
+
+Use MOTION_VERIFY=1 with build/HTTP/artifact commands to verify in
+.next-motion-verify without overwriting an active dev server's .next output.
+
+## Latest display refinements
+
+The consistency calendar is centred. Its labels contain only date and activity
+(Strength, Running, Running and strength, No workout, Missing). The legend uses
+five matching categories. Dates before device tracking without a known workout
+are blank, preserving not-tracked semantics without adding a legend category.
+Detailed coverage remains in the expandable methods section.
+
+The top Fitbit Air indicator uses the latest successful wearable observedAt as
+Last refreshed, separate from database-read time. It reports checking, live,
+cached, delayed or unavailable rather than displaying a permanent live claim.
+The former Google Health + strength log footer is removed. Running remains per-run;
+the elapsed-pace headline identifies its distance-weighted selected-range average.

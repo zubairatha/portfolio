@@ -20,7 +20,7 @@ export const readWearable = unstable_cache(async (start: string, end: string, na
     // Next logs background-revalidation failures. Do not pass it driver errors or causes.
     throw new Error("MOTION_WEARABLE_UNAVAILABLE");
   }
-}, ["motion-wearable-v1"], { revalidate: WEARABLE_TTL, tags: [SOURCE_TAGS.wearable] });
+}, ["motion-wearable-v3"], { revalidate: WEARABLE_TTL, tags: [SOURCE_TAGS.wearable] });
 
 export const readStrength = unstable_cache(async (start: string, end: string, namespace: string) => {
   void namespace;
@@ -30,4 +30,4 @@ export const readStrength = unstable_cache(async (start: string, end: string, na
   } catch {
     throw new Error("MOTION_STRENGTH_UNAVAILABLE");
   }
-}, ["motion-strength-v1"], { revalidate: STRENGTH_TTL, tags: [SOURCE_TAGS.strength] });
+}, ["motion-strength-v2"], { revalidate: STRENGTH_TTL, tags: [SOURCE_TAGS.strength] });

@@ -28,6 +28,7 @@ function record(value: unknown, pr: boolean): StrengthRecord {
 export function normalizeStrength(input: unknown): StrengthData {
   const data = object(input);
   return {
+    historyStart: data.historyStart == null ? null : civilDateValue(data.historyStart),
     exercises: array(data.exercises, 2000).map(value => {
       const row = object(value);
       return { id: text(row.id), name: text(row.name), equipment: text(row.equipment),

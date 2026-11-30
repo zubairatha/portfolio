@@ -27,23 +27,35 @@ async function check(configured) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     assert.ok(ready, 'Production server readiness');
-    const rejected = await fetch(`${base}/api/motion`);
-    assert.equal(rejected.status, configured ? 401 : 503);
-    assert.equal(rejected.headers.get('cache-control'), 'private, no-store');
-    assert.ok(!(await rejected.text()).includes('calendar'));
-    if (!configured) return;
-    assert.equal((await fetch(`${base}/api/motion?start=2026-02-30`, { headers })).status, 400);
-    assert.equal((await fetch(`${base}/api/motion?start=2026-11-20&endExclusive=2026-11-30`, { headers: { Authorization: 'Bearer incorrect' } })).status, 401);
-    const unavailable = await fetch(`${base}/api/motion`, { headers });
+    const page = await fetch(`${base}/motion/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('cache-control'), /no-store/);
+    const markup = await page.text();
+    assert.ok(markup.includes('Personal activity / training log'));
+    assert.ok(!markup.includes('A private field note.'));
+    assert.ok(!markup.includes('Sign out'));
+    assert.ok(!markup.includes('sessionExpiresAt'));
+    assert.equal((await fetch(`${base}/api/motion?start=2026-02-30`)).status, 400);
+    const unavailable = await fetch(`${base}/api/motion`);
     assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('cache-control'), 'no-store');
     const payload = await unavailable.json();
     assert.equal(payload.wearable.status, 'unavailable');
     assert.equal(payload.strength.status, 'unavailable');
     assert.equal(payload.running.knownDistanceMeters, null);
     assert.ok(!JSON.stringify(payload).includes('DATABASE_URL'));
-    assert.equal((await fetch(`${base}/api/motion/revalidate?source=wearable`, { method: 'POST' })).status, 401);
-    assert.equal((await fetch(`${base}/api/motion/revalidate?source=wrong`, { method: 'POST', headers })).status, 400);
-    assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`, { method: 'POST', headers })).status, 200);
+    const history = await fetch(`${base}/api/motion/history/`);
+    assert.equal(history.status, 503);
+    assert.equal(history.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await history.json()).historyComplete, { wearable: false, strength: false });
+    assert.equal((await fetch(`${base}/api/motion/history/?unexpected=1`)).status, 400);
+    assert.equal((await fetch(`${base}/api/motion?start=2026-02-30`, { headers: { Authorization: 'Bearer incorrect' } })).status, 400);
+    assert.equal((await fetch(`${base}/api/motion/revalidate?source=wearable`, { method: 'POST' })).status, configured ? 401 : 503);
+    assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`, { method: 'POST', headers: { Authorization: 'Bearer incorrect' } })).status, configured ? 401 : 503);
+    if (configured) {
+      assert.equal((await fetch(`${base}/api/motion/revalidate?source=wrong`, { method: 'POST', headers })).status, 400);
+      assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`, { method: 'POST', headers })).status, 200);
+    }
     assert.ok(!logs.includes(token), 'Access credential must not appear in runtime logs');
   } finally {
     const closed = once(child, 'exit');
@@ -53,4 +65,4 @@ async function check(configured) {
 }
 await check(false);
 await check(true);
-console.log('Production HTTP smoke passed: public page, fail-closed authentication, range validation, independent unavailable states, private headers and protected invalidation. No database credentials used.');
+console.log('Production HTTP smoke passed: anonymous dashboard/history reads, range validation, independent unavailable states, no-store headers and bearer-protected invalidation. No database credentials used.');

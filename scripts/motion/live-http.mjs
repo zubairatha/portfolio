@@ -26,14 +26,24 @@ async function check(disabled) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     assert.ok(ready);
-    assert.equal((await fetch(`${base}/api/motion`)).status, 401);
+    assert.equal((await fetch(`${base}/motion/`)).status, 200);
+    // Prior runs may legitimately leave stale Next entries. Start this fresh-read
+    // test from deterministic local cache state; this never triggers ingestion.
+    for (const source of ['wearable', 'strength']) {
+      assert.equal((await fetch(`${base}/api/motion/revalidate?source=${source}`, { method: 'POST', headers })).status, 200);
+    }
     const read = async () => {
-      const response = await fetch(`${base}/api/motion`, { headers, signal: AbortSignal.timeout(20_000) });
+      const response = await fetch(`${base}/api/motion`, { signal: AbortSignal.timeout(20_000) });
       assert.equal(response.status, 200);
-      assert.equal(response.headers.get('cache-control'), 'private, no-store');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
       return response.json();
     };
     const first = await read();
+    const historyResponse = await fetch(`${base}/api/motion/history/`, { signal: AbortSignal.timeout(35_000) });
+    assert.equal(historyResponse.status, 200, 'History request status');
+    const history = await historyResponse.json();
+    assert.equal(history.historyComplete.wearable, disabled !== 'wearable', 'Wearable full-history availability');
+    assert.equal(history.historyComplete.strength, disabled !== 'strength', 'Strength full-history availability');
     if (disabled) {
       assert.equal(first[disabled].status, 'unavailable');
       assert.equal(first[disabled === 'wearable' ? 'strength' : 'wearable'].status, 'fresh');
@@ -48,7 +58,7 @@ async function check(disabled) {
       assert.notEqual(third.strength.readAt, first.strength.readAt);
     }
     for (const credential of [token, process.env.MOTION_WEARABLE_DATABASE_URL, process.env.MOTION_STRENGTH_DATABASE_URL]) assert.ok(!logs.includes(credential));
-    console.log(disabled ? `${disabled} disabled: other source stayed available` : 'Both live sources, private authorization, cache reuse and independent revalidation passed');
+    console.log(disabled ? `${disabled} disabled: other source stayed available` : 'Both live sources, anonymous dashboard reads, cache reuse and protected independent revalidation passed');
   } finally {
     const closed = once(child, 'exit'); child.kill('SIGTERM'); await closed;
   }

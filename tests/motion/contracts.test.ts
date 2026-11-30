@@ -10,7 +10,7 @@ const now = new Date("2026-11-29T23:00:00Z");
 const range = { start: "2026-11-20", endExclusive: "2026-11-30" };
 const unavailable = { status: "unavailable", readAt: null, data: null } as const;
 const fresh = <T>(data: T): SourceResult<T> => ({ status: "fresh", readAt: now.toISOString(), data });
-const emptyStrength: StrengthData = { exercises: [], sessions: [], sets: [], topSets: [], personalRecords: [] };
+const emptyStrength: StrengthData = { historyStart: null, exercises: [], sessions: [], sets: [], topSets: [], personalRecords: [] };
 function rawDay() {
   return { date: "2026-11-29", dayStatus: "provisional", observedAt: now.toISOString(), cutoffAt: now.toISOString(),
     sleepMinutes: null, sleepProcessing: "pending", restingHeartRateBpm: "0", hrvMilliseconds: null,
@@ -75,10 +75,10 @@ test("source errors remain independent; stale cache ages cannot become fresh or 
   for (const [age, expected] of [[30_000, "fresh"], [300_000, "stale"], [86_400_001, "unavailable"]] as const) {
     assert.equal(sourceResult({ status: "fulfilled", value: { readAt: new Date(+now - age).toISOString(), data: {} } }, 300, +now).status, expected);
   }
-  assert.equal(assembleMotion(range, fresh({ days: [], runs: [] }), unavailable).running.knownDistanceMeters, null);
+  assert.equal(assembleMotion(range, fresh({ historyStart: null, days: [], runs: [] }), unavailable).running.knownDistanceMeters, null);
 });
 
-test("API access fails closed without a strong configured token and accepts only exact bearer credentials", () => {
+test("administrative invalidation access fails closed without a strong token and accepts only exact bearer credentials", () => {
   const previous = process.env.MOTION_READ_TOKEN;
   try {
     delete process.env.MOTION_READ_TOKEN;
