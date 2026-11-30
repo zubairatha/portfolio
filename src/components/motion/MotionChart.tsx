@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { dateLabel, decimal, type ChartPoint } from "@/lib/motion/presentation";
+import { decimal, type ChartPoint } from "@/lib/motion/presentation";
 import type { DateRange } from "@/lib/motion/types";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
 };
 const shortDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 export default function MotionChart({ label, points, range, format, axisFormat = value => decimal(value, 2), variant = "running", zero, trendLabel = "3-observation EMA", valueLabel = "Recorded value", selectedId, onSelect }: Props) {
-  const id = useId().replaceAll(":", ""), [localId, setLocalId] = useState<string>(), [tableOpen, setTableOpen] = useState(false), [tablePage, setTablePage] = useState(0);
+  const id = useId().replaceAll(":", ""), [localId, setLocalId] = useState<string>();
   const fallback = points.findLastIndex(point => point.value !== null), found = points.findIndex(point => point.id === (selectedId ?? localId));
   const index = found >= 0 ? found : Math.max(0, fallback), selected = points[index];
   const choose = (i: number) => { const point = points[Math.max(0, Math.min(points.length - 1, i))]; if (point) { setLocalId(point.id); onSelect?.(point.id); } };
@@ -43,7 +43,6 @@ export default function MotionChart({ label, points, range, format, axisFormat =
   const hover = selected ? `${shortDate(selected.date)} · ${format(selected.value)}` : "";
   const hoverWidth = Math.min(right - left, Math.max(66, hover.length * 5.6 + 13));
   const hoverCenter = Math.max(left + hoverWidth / 2, Math.min(right - hoverWidth / 2, xs[index] ?? left));
-  const pageCount = Math.ceil(points.length / 50), safePage = Math.min(tablePage, Math.max(0, pageCount - 1));
   const tickCount = Math.min(8, Math.round((high - low) / step) + 1), dates = compact ? 3 : 5;
   return <div className={`motion-chart motion-chart-${variant}`}>
     <svg viewBox={`0 0 ${width} ${height}`} role="group" tabIndex={points.length ? 0 : -1} aria-label={`${label}. Use left and right arrow keys to inspect observations.`}
@@ -73,12 +72,7 @@ export default function MotionChart({ label, points, range, format, axisFormat =
       {selected && <g aria-hidden="true"><line x1={xs[index]} x2={xs[index]} y1={top} y2={bottom} className="motion-cursor"/>{selected.value !== null && <><circle cx={xs[index]} cy={y(selected.value)} r="9" fill="var(--accent)" opacity=".14"/><circle cx={xs[index]} cy={y(selected.value)} r="4.8" fill="var(--accent)" stroke="var(--paper)" strokeWidth="1.7"/></>}<rect x={hoverCenter - hoverWidth / 2} y="3" width={hoverWidth} height="19" rx="3" className="motion-hover-bg"/><text x={hoverCenter} y="16" textAnchor="middle" className="motion-hover-label">{hover}</text></g>}
     </svg>
     <div className="motion-chart-legend"><span><i/>{valueLabel}</span>{points.some(point => point.trend !== null) || trendLabel ? <span><i className="trend"/>{trendLabel}</span> : null}</div>
-    <p id={`${id}-detail`} className="motion-chart-detail" aria-live="polite" aria-atomic="true">{message}</p>
-    <details className="motion-chart-data" onToggle={event => setTableOpen(event.currentTarget.open)}><summary>View chart data</summary>
-      {tableOpen && <>
-        {!!points.length && <div className="motion-chart-controls"><button type="button" disabled={index <= 0} onClick={() => choose(index - 1)} aria-label={`Previous observation in ${label}`}>Previous</button><span>{index + 1} / {points.length}</span><button type="button" disabled={index >= points.length - 1} onClick={() => choose(index + 1)} aria-label={`Next observation in ${label}`}>Next</button></div>}
-        <div className="motion-table-scroll"><table><caption>{label} · {points.length} observations</caption><thead><tr><th scope="col">Date</th><th scope="col">Recorded</th><th scope="col">EMA</th><th scope="col">Details</th></tr></thead><tbody>{points.slice(safePage * 50, safePage * 50 + 50).map(point => <tr key={point.id}><th scope="row">{dateLabel(point.date)}</th><td>{format(point.value)}</td><td>{format(point.trend)}</td><td>{point.detail ?? "—"}</td></tr>)}</tbody></table></div>{pageCount > 1 && <div className="motion-chart-controls"><button disabled={safePage === 0} onClick={() => setTablePage(safePage - 1)}>Previous page</button><span>{safePage + 1} / {pageCount}</span><button disabled={safePage + 1 >= pageCount} onClick={() => setTablePage(safePage + 1)}>Next page</button></div>}
-      </>}
-    </details>
+    <p id={`${id}-detail`} className="sr-only" aria-live="polite" aria-atomic="true">{message}</p>
+    {!!points.length && <div className="motion-chart-controls"><button type="button" disabled={index <= 0} onClick={() => choose(index - 1)} aria-label={`Previous observation in ${label}`}>Previous</button><span>{index + 1} / {points.length}</span><button type="button" disabled={index >= points.length - 1} onClick={() => choose(index + 1)} aria-label={`Next observation in ${label}`}>Next</button></div>}
   </div>;
 }

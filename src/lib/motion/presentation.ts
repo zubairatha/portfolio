@@ -69,3 +69,8 @@ export function sleepLabel(minutes: number | null): string {
   const rounded = Math.round(minutes); return `${Math.floor(rounded / 60)}h ${rounded % 60}m`;
 }
 export function displayLoad(kg: number | null, unit: "lb" | "kg"): number | null { return kg === null ? null : unit === "lb" ? kg / .45359237 : kg; }
+
+/** Format the instant in Detroit, including its seasonal EST/EDT abbreviation. */
+export function timeLabel(timestamp: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(timestamp));
+}

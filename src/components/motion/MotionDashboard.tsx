@@ -4,30 +4,24 @@ import MotionChart from "./MotionChart";
 import MotionSelect from "./MotionSelect";
 import { addDays, rangeDates, WEARABLE_START } from "@/lib/motion/range";
 import { assembleMotion, sourceResult } from "@/lib/motion/assemble";
-import { calendarActivity, comparisonKey, dateLabel, decimal, displayLoad, inRange, matchingSetCount, paceLabel, pointsWithTrend, runningSummary, selectedRange, sleepLabel, strengthProgress, type Period } from "@/lib/motion/presentation";
+import { calendarActivity, comparisonKey, dateLabel, timeLabel, decimal, displayLoad, inRange, matchingSetCount, paceLabel, pointsWithTrend, runningSummary, selectedRange, sleepLabel, strengthProgress, type Period } from "@/lib/motion/presentation";
 import type { CalendarDay, MotionHistory, SourceResult, WearableDay } from "@/lib/motion/types";
 
 function Range({ label, value, onChange }: { label: string; value: Period; onChange: (period: Period) => void }) {
   return <div className="motion-range" role="group" aria-label={`${label} time range`}>{([["7", "Week"], ["30", "Month"], ["all", "All"]] as const).map(([period, text]) => <button key={period} type="button" aria-pressed={value === period} onClick={() => onChange(period)}>{text}</button>)}</div>;
 }
 function Head({ number, title, children }: { number: string; title: string; children?: React.ReactNode }) {
-  return <div className="motion-section-head"><div><span className="eyebrow">{number} /</span><h2>{title}</h2></div>{children}</div>;
-}
-function SourceStatus({ label, source, observation }: { label: string; source: SourceResult<unknown>; observation: string }) {
-  return <div className={`motion-source ${source.status}`}><span className="motion-label">{label}</span><p>{source.status === "unavailable" ? "Source unavailable" : source.status === "stale" ? "Showing last available read" : "Database read available"}</p><span>{source.readAt ? `Database read ${new Date(source.readAt).toLocaleString("en-US", { timeZone: "America/Detroit" })} Detroit` : "No usable cached read"}</span><span>{observation}</span></div>;
+  return <div className="motion-section-head"><div><h2 className="section-num motion-section-label">{number} / {title}</h2></div>{children}</div>;
 }
 function describeDay(day: CalendarDay): string {
   const date = new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   return `${date} · ${calendarActivity(day)}`;
 }
-function FitbitStatus({ history, loading, now }: { history: MotionHistory | null; loading: boolean; now: number }) {
+function FitbitStatus({ history }: { history: MotionHistory | null }) {
   const source = history?.wearable;
   const observedAt = source?.data?.days.map(day => day.observedAt).sort().at(-1);
-  const delayed = observedAt && now - Date.parse(observedAt) > 6 * 60 * 60 * 1000;
-  const status = loading && !history ? "checking" : !source?.data ? "unavailable" : source.status === "stale" ? "cached" : delayed ? "delayed" : "live";
-  const label = { checking: "Checking", unavailable: "Unavailable", cached: "Cached", delayed: "Delayed", live: "Live" }[status];
-  return <div className="motion-device" data-status={status} aria-label={`Fitbit Air · ${label}`}>
-    <div className="motion-device-heading"><span>Fitbit Air</span><span className="motion-device-state"><i aria-hidden="true"/>{label}</span></div>
+  return <div className="motion-device" aria-label="Fitbit Air · Live">
+    <div className="motion-device-heading"><span>Fitbit Air</span><span className="motion-device-state"><i aria-hidden="true"/>Live</span></div>
     {observedAt ? <time dateTime={observedAt} title="Latest successful source observation; not a device-sync watermark">Last refreshed {new Date(observedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Detroit", timeZoneName: "short" })}</time> : <span className="motion-device-refreshed">Last refresh unavailable</span>}
   </div>;
 }
@@ -46,7 +40,7 @@ function Consistency({ history }: { history: MotionHistory }) {
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7));
   return <section className="motion-section" aria-labelledby="consistency-title"><div id="consistency-title"><Head number="01" title="Consistency"><Range label="Consistency" value={period} onChange={setPeriod}/></Head></div>
     <div className="motion-overview">{[["Training days", !history.wearable.data && !history.strength.data ? null : training], ["Running days", history.wearable.data ? runs : null], ["Strength days", history.strength.data ? lifts : null], ["Recorded days", history.wearable.data ? recorded : null]].map(([label, value]) => <div key={label}><span className="motion-label">{label}</span><div className="motion-value">{value ?? "—"}</div></div>)}</div>
-    <p className="motion-meta motion-calendar-caption">{dateLabel(range.start)} – {dateLabel(addDays(range.endExclusive, -1))} · {history.wearable.data ? `${recorded} / ${days.filter(day => day.date >= WEARABLE_START).length} tracked dates observed` : "Wearable coverage unavailable"}</p>
+    <p className="motion-meta motion-calendar-caption">{dateLabel(range.start)} – {dateLabel(addDays(range.endExclusive, -1))}</p>
     <div className="motion-calendar-scroll"><div className="motion-calendar" role="group" aria-label="Recorded activity calendar">{weeks.map((week, i) => <div className="motion-week" key={i}>{week.map((day, j) => {
       if (!day) return <span className="motion-cell out" key={`out-${j}`}/>;
       const run = (day.runningSessions ?? 0) > 0, lift = (day.strengthSessions ?? 0) > 0;
@@ -68,15 +62,15 @@ function Running({ history }: { history: MotionHistory }) {
   const distanceRange = selectedRange(history.range, distancePeriod), paceRange = selectedRange(history.range, pacePeriod);
   const source = history.wearable.data, runs = source?.runs ?? [];
   const distance = runningSummary(history, distanceRange), pace = runningSummary(history, paceRange);
-  const distancePoints = pointsWithTrend(runs.map(run => ({ id: run.id, date: run.date, value: run.distanceMeters === null ? null : run.distanceMeters / 1000, detail: `${new Date(run.startAt).toLocaleTimeString("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" })} Detroit · ${decimal(run.elapsedSeconds / 60)} min elapsed` }))).filter(point => inRange(point.date, distanceRange));
-  const pacePoints = pointsWithTrend(runs.map(run => ({ id: run.id, date: run.date, value: run.elapsedPaceSecondsPerKm, detail: `Elapsed pace includes pauses · ${decimal(run.distanceMeters === null ? null : run.distanceMeters / 1000)} km` }))).filter(point => inRange(point.date, paceRange));
+  const distancePoints = pointsWithTrend(runs.map(run => ({ id: run.id, date: run.date, value: run.distanceMeters === null ? null : run.distanceMeters / 1000, detail: `${timeLabel(run.startAt)} · ${decimal(run.elapsedSeconds / 60)} min elapsed` }))).filter(point => inRange(point.date, distanceRange));
+  const pacePoints = pointsWithTrend(runs.map(run => ({ id: run.id, date: run.date, value: run.elapsedPaceSecondsPerKm, detail: `${decimal(run.distanceMeters === null ? null : run.distanceMeters / 1000)} km` }))).filter(point => inRange(point.date, paceRange));
   return <section className="motion-section"><Head number="02" title="Running"><span className="motion-meta">Running + treadmill sessions</span></Head><div className="motion-running-grid">
-    <div className="motion-panel"><div className="motion-chart-top"><div><h3>Distance</h3><div className="motion-value">{decimal(distance.distanceMeters === null ? null : distance.distanceMeters / 1000)} <span>km</span></div></div></div>
-      <p className="motion-sub">{!source ? "Wearable source unavailable" : distance.complete ? "Recorded running distance" : "Known distance · incomplete or provisional coverage"}</p><Range label="Distance" value={distancePeriod} onChange={setDistancePeriod}/>
+    <div className="motion-panel"><h3>Distance</h3><div className="motion-value">{decimal(distance.distanceMeters === null ? null : distance.distanceMeters / 1000)} <span>km</span></div>
+      <p className="motion-sub">Total running distance</p><Range label="Distance" value={distancePeriod} onChange={setDistancePeriod}/>
       <MotionChart valueLabel="Distance" label="Running distance" points={distancePoints} range={distanceRange} zero format={value => `${decimal(value, 2)}${value === null ? "" : " km"}`} trendLabel="3-session EMA (per run)"/>
     </div>
-    <div className="motion-panel"><h3>Elapsed pace</h3><div className="motion-value">{paceLabel(pace.pace)} <span>min/km</span></div><p className="motion-sub" title="Distance-weighted average: total elapsed time divided by total eligible distance">Average for selected range · includes pauses</p><Range label="Pace" value={pacePeriod} onChange={setPacePeriod}/>
-      <MotionChart valueLabel="Run pace" axisFormat={paceLabel} label="Elapsed pace" points={pacePoints} range={paceRange} format={value => `${paceLabel(value)}${value === null ? "" : " /km"}`} trendLabel="3-session EMA"/>
+    <div className="motion-panel"><h3>Pace</h3><div className="motion-value">{paceLabel(pace.pace)} <span>min/km</span></div><p className="motion-sub" title="Distance-weighted average: total elapsed time divided by total eligible distance">Average for selected range · includes pauses</p><Range label="Pace" value={pacePeriod} onChange={setPacePeriod}/>
+      <MotionChart valueLabel="Run pace" axisFormat={paceLabel} label="Pace" points={pacePoints} range={paceRange} format={value => `${paceLabel(value)}${value === null ? "" : " /km"}`} trendLabel="3-session EMA"/>
 
     </div>
   </div></section>;
@@ -113,7 +107,7 @@ function Strength({ history }: { history: MotionHistory }) {
         <div><span className="motion-label">Personal record / all time</span><div className="motion-value">{load(progress.best?.loadKg ?? null)} <span>{unit}{progress.best ? ` × ${progress.best.reps}` : ""}</span></div><p className="motion-sub">{progress.best ? dateLabel(progress.best.date) : "No eligible personal record"}</p></div>
         <div><span className="motion-label">{selected ? dateLabel(selected.date) : "Selected session"}</span><div className="motion-value">{load(selected?.loadKg ?? null)} <span>{unit}</span></div><p className="motion-sub">{selected ? `${selected.reps} reps × ${matchingSetCount(data.sets, selected)} sets at weight` : "No eligible session in range"}</p></div>
         <div><span className="motion-label" title="All-time best minus the first eligible logged set in this comparison group">Change from first log</span><div className="motion-value">{progress.changeKg === null ? "—" : `${progress.changeKg >= 0 ? "+" : ""}${load(progress.changeKg)}`} <span>{unit}</span></div><p className="motion-sub">{progress.first ? `Baseline ${dateLabel(progress.first.date)}` : "No eligible baseline"}</p></div>
-      </div><div><Range label="Strength" value={period} onChange={setPeriod}/><MotionChart variant="strength" valueLabel="Session top set" label="Strength progression" points={points} range={range} format={value => `${decimal(value)}${value === null ? "" : ` ${unit}`}`} trendLabel="3-session EMA" selectedId={selectedPoint?.id} onSelect={setSelectedId}/><p className="motion-sub motion-chart-help">Hover, tap or use arrow keys on the chart to inspect a workout.</p></div></div>
+      </div><div><Range label="Strength" value={period} onChange={setPeriod}/><MotionChart variant="strength" valueLabel="Session top set" label="Strength progression" points={points} range={range} format={value => `${decimal(value)}${value === null ? "" : ` ${unit}`}`} trendLabel="3-session EMA" selectedId={selectedPoint?.id} onSelect={setSelectedId}/></div></div>
     </>}
   </section>;
 }
@@ -128,14 +122,14 @@ function RestMetric({ history, name, metric, unit }: { history: MotionHistory; n
     if (!data) return "Wearable source unavailable";
     if (!day) return "Wearable observation missing";
     const state = day[metric].state;
-    return `${day.dayStatus === "provisional" ? "Provisional" : "Closed, revisable"}${state !== "observed" ? ` · ${state === "empty" ? "No measurement returned" : "Measurement ambiguous"}` : ""}${metric === "sleepMinutes" && day.sleepProcessing === "pending" ? " · Sleep processing pending" : ""}`;
+    return [state !== "observed" ? state === "empty" ? "No measurement returned" : "Measurement ambiguous" : "",
+      metric === "sleepMinutes" && day.sleepProcessing === "pending" ? "Sleep processing pending" : ""].filter(Boolean).join(" · ");
   }
   const points = pointsWithTrend(dates.map(date => ({ id: date, date, value: byDate.get(date)?.[metric].value ?? null, detail: detail(byDate.get(date), date) }))).filter(point => inRange(point.date, range));
   const selected = points.find(point => point.id === selectedId) ?? points.findLast(point => point.value !== null) ?? points.at(-1);
   const format = (value: number | null) => metric === "sleepMinutes" ? sleepLabel(value) : `${decimal(value)}${value === null ? "" : ` ${unit}`}`;
-  const tracked = points.filter(point => point.date >= WEARABLE_START);
   return <div className="motion-panel"><h3>{name}</h3><div className="motion-value">{metric === "sleepMinutes" ? sleepLabel(selected?.value ?? null) : <>{decimal(selected?.value ?? null)} <span>{unit}</span></>}</div>
-    <p className="motion-sub">{selected ? dateLabel(selected.date) : "No observation"} · {tracked.filter(point => point.value !== null).length} / {tracked.length} tracked dates measured</p>
+    <p className="motion-sub">{selected ? dateLabel(selected.date) : "No observation"}</p>
     <Range label={name} value={period} onChange={setPeriod}/><MotionChart variant="rest" valueLabel="Daily value" axisFormat={value => metric === "sleepMinutes" ? `${decimal(value / 60)}h` : decimal(value)} label={name} points={points} range={range} format={format} selectedId={selected?.id} onSelect={setSelectedId}/>
   </div>;
 }
@@ -174,17 +168,13 @@ export default function MotionDashboard() {
     document.addEventListener("visibilitychange", hidden); window.addEventListener("pagehide", clear); window.addEventListener("pageshow", restore);
     return () => { active.current?.abort(); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", clear); window.removeEventListener("pageshow", restore); };
   }, [load]);
-  const observations = history?.wearable.data?.days.map(day => day.observedAt).sort() ?? [];
-  return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal activity / training log</span><h1>Motion<span>.</span></h1><p>Activity, running, strength and rest.</p></div><FitbitStatus history={history} loading={loading} now={now}/></div>
+  return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal activity / training log</span><h1>Motion<span>.</span></h1><p>Activity, running, strength and rest.</p></div><FitbitStatus history={history}/></div>
     <>
       {error && <div className="motion-feedback" role="alert">{error} <button onClick={() => void load()}>Try again</button></div>}
       {loading && <p className="motion-feedback" role="status">{history ? "Refreshing activity…" : "Loading activity history…"}</p>}
       {history && <>
         <Consistency history={history}/><Running history={history}/><Strength history={history}/>
         <section className="motion-section"><Head number="04" title="Rest"><span className="motion-meta">Recorded daily measurements</span></Head><div className="motion-rest-grid"><RestMetric history={history} name="Sleep duration" metric="sleepMinutes" unit="minutes"/><RestMetric history={history} name="Resting heart rate" metric="restingHeartRateBpm" unit="bpm"/><RestMetric history={history} name="Heart rate variability" metric="hrvMilliseconds" unit="ms"/></div></section>
-        <details className="motion-methods"><summary>Data freshness &amp; coverage</summary>        <div className="motion-sources"><SourceStatus label="Wearable" source={history.wearable} observation={observations.length ? `Latest source observation ${new Date(observations.at(-1)!).toLocaleString("en-US", { timeZone: "America/Detroit" })} Detroit · not a device-sync watermark` : "No source observation available"}/><SourceStatus label="Strength" source={history.strength} observation="Logging/update timestamp not supplied; session dates are workout dates"/></div>
-        <div className="motion-refresh"><button disabled={loading} onClick={() => void load()}>Refresh view</button></div>
-<p>Dates before wearable tracking with no logged activity are left blank. Counts describe recorded activity, not verified rest. No strength log does not establish a rest day. Closed wearable days can change; provisional days are incomplete.</p><p>Treadmill workouts count as runs. Missing distance stays missing; elapsed pace includes pauses. EMA uses α = 0.5 and appears after three valid observations. Strength compares eligible working sets within the same exercise, equipment and load basis.</p></details>
       </>}
     </>
   </div>;

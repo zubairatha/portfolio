@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calendarActivity, comparisonKey, ema, matchingSetCount, pointsWithTrend, selectedRange, strengthProgress } from "../../src/lib/motion/presentation";
+import { calendarActivity, comparisonKey, ema, matchingSetCount, pointsWithTrend, selectedRange, strengthProgress, timeLabel } from "../../src/lib/motion/presentation";
 import type { StrengthRecord } from "../../src/lib/motion/types";
 import type { CalendarDay } from "../../src/lib/motion/types";
 
@@ -34,4 +34,13 @@ test("strength baseline is all-time, correction-sensitive and isolated by equipm
   assert.notEqual(comparisonKey(first), comparisonKey(record({ exerciseId: "different" })));
   assert.equal(matchingSetCount([best, { ...best, position: 2 }, { ...best, kind: "warmup" }, other], best), 2);
   assert.equal(strengthProgress([record({ loadKg: 0 })], [best], comparisonKey(first)).changeKg, 15);
+});
+
+test("graph times use Detroit's seasonal timezone, independent of host timezone", () => {
+  assert.equal(timeLabel("2026-01-15T17:30:00Z"), "12:30 PM EST");
+  assert.equal(timeLabel("2026-07-15T16:30:00Z"), "12:30 PM EDT");
+  assert.equal(timeLabel("2026-03-08T06:59:00Z"), "1:59 AM EST");
+  assert.equal(timeLabel("2026-03-08T07:00:00Z"), "3:00 AM EDT");
+  assert.equal(timeLabel("2026-11-01T05:30:00Z"), "1:30 AM EDT");
+  assert.equal(timeLabel("2026-11-01T06:30:00Z"), "1:30 AM EST");
 });

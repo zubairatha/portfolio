@@ -61,8 +61,7 @@ No wildcard CORS access is configured.
 `Authorization: Bearer <MOTION_READ_TOKEN>`. Missing/short configuration returns 503;
 missing/invalid credentials return 401. Authorization precedes invalidation.
 This token is solely an administrative credential, never a public-read requirement.
-Do not embed it in frontend code, URLs or NEXT_PUBLIC variables. The browser's
-Refresh view button repeats the public GET and cannot invalidate server caches.
+Do not embed it in frontend code, URLs or NEXT_PUBLIC variables. Public page loads repeat the GET and cannot invalidate server caches.
 
 Database passwords, pooler URLs and the invalidation token stay server-only.
 Raw provider JSON, GPS, session notes, original input, provenance and revision
@@ -150,7 +149,7 @@ inferred from workout dates; the UI states that limitation explicitly.
   observations; there is no cumulative-mode dropdown. The pace headline is explicitly
   labelled as the average for the selected range.
 - Chart selections support same-day sessions, pointer/touch, arrow/Home/End,
-  Previous/Next buttons and paged data tables. Existing light/dark themes are reused.
+  Previous/Next buttons and accessible selected-observation details. Existing light/dark themes are reused.
   Visual/mobile/screen-reader acceptance remains pending available browser control.
 
 ## Verification and release boundaries
@@ -182,7 +181,7 @@ RUNNING-only cached classifications. Strength caches and both backends are uncha
 
 The page follows motion-v5.html spacing, running/strength/rest chart aspect ratios,
 area fills, compact labels, calendar cell sizes and strength readout proportions.
-Freshness and chart-table controls remain available in expandable secondary UI.
+Charts retain interactive inspection and observation controls without data-table disclosures.
 Custom single-select menus reuse the template paper/sage/clay tokens for both the
 closed control and open list, with keyboard navigation/typeahead/Escape support.
 Comparison selectors appear when multiple actual groups require disambiguation.
@@ -197,10 +196,27 @@ The consistency calendar is centred. Its labels contain only date and activity
 (Strength, Running, Running and strength, No workout, Missing). The legend uses
 five matching categories. Dates before device tracking without a known workout
 are blank, preserving not-tracked semantics without adding a legend category.
-Detailed coverage remains in the expandable methods section.
+Underlying coverage flags and calculations are retained.
 
 The top Fitbit Air indicator uses the latest successful wearable observedAt as
-Last refreshed, separate from database-read time. It reports checking, live,
-cached, delayed or unavailable rather than displaying a permanent live claim.
+Last refreshed, separate from database-read time. Its visible badge consistently reads Live, including while loading or showing cached
+responses; this is a presentation label and does not change source freshness handling.
 The former Google Health + strength log footer is removed. Running remains per-run;
-the elapsed-pace headline identifies its distance-weighted selected-range average.
+the Pace headline identifies its distance-weighted selected-range average.
+
+## Issue #9 frontend cleanup
+
+Run detail times use America/Detroit with the timestamp's EST/EDT abbreviation.
+The Pace calculation and above-chart pause explanation are unchanged; the duplicate
+below-chart explanation is removed. Rest graph details omit closed/provisional status
+phrases while retaining measurement availability and pending sleep processing.
+The changing text below chart legends is visually hidden; selected-observation
+descriptions remain available to screen readers, with the graph tooltip retained.
+The Data freshness & coverage section and its Refresh view control are removed.
+No cache policy, public access, source flags or metric calculations changed.
+
+Graph captions omit tracked-date coverage counts. Distance is captioned Total
+running distance; missing values and the existing calculation are unchanged.
+Side-by-side running/rest panels use equal content widths and shared grid rows so
+headings, captions, range controls and plots align, including when titles wrap.
+Mobile panels retain a single-column layout.
