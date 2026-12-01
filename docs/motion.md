@@ -206,7 +206,7 @@ nullable `cutoffAt`, provisional/closed state and availability. Neither timestam
 is a device-sync watermark. Strength last-update timestamps are not projected or
 inferred from workout dates; the UI states that limitation explicitly.
 
-### Schedule cache deployment evidence — November 30, 2026
+### Initial schedule cache deployment evidence — November 30, 2026
 
 - Source commit: [4a57d6c](https://github.com/zubairatha/portfolio/commit/4a57d6c5b4b979a2c98fad0ff90c5761adfffabe)
   on `feature/motion-phase-5-data-access-design`.
@@ -228,6 +228,20 @@ inferred from workout dates; the UI states that limitation explicitly.
 - Exact checkpoint transitions, failure cases and switching off are verified
   synthetically; no hosted checkpoint transition or hosted off/on cycle is claimed.
   Existing Free-plan CPU uncertainty remains; these checks are not load acceptance.
+
+### Earlier checkpoint deployment — November 30, 2026
+
+The current `:20/:25/:30/:35` window was pushed as source commit `99bc032` and
+deployed to the same feature Worker as version
+`ec1ee239-5bdf-4e0e-8536-254f37afb33b`. All 27 synthetic tests, typecheck/lint,
+clean-source build, local exact-bundle workerd smoke and credential scans passed.
+Tests explicitly cover 7:28 EST selecting the 7:25 checkpoint, and confirm that
+the former :40/:45 checkpoints no longer trigger a refresh. Strength and the
+server-side `ttl` off switch are unchanged. No new backend sync or cron was added.
+Hosted routes/assets, fresh independent sources, complete history, same-read reuse,
+protected invalidation and range/auth rejection passed, followed by the 60-second
+strength-expiry check with wearable following its checkpoint policy. Exact new
+checkpoint transitions were verified synthetically, not claimed as observed live.
 
 Repeat hosted acceptance with the existing local administrative configuration:
 
