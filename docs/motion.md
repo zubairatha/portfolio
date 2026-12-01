@@ -145,9 +145,12 @@ and existing deployment retention limits are in [deployment](motion-cloudflare.m
 ### Fitbit schedule cache and its off switch
 
 `MOTION_WEARABLE_CACHE_POLICY=schedule` enables request-driven checks at
-00:30/00:35/00:40/00:45 UTC and every four hours thereafter, aligned with the
-existing wearable sync dispatch at `17 */4 * * *`. This is 03:30–03:45,
-07:30–07:45, etc. in EST; local times shift one hour in EDT. No new cron is added.
+00:20/00:25/00:30/00:35 UTC and every four hours thereafter, aligned with the
+existing wearable sync dispatch at `17 */4 * * *`. This is 03:20–03:35,
+07:20–07:35, etc. in EST; local times shift one hour in EDT. No new cron is added.
+The owner moved this window ten minutes earlier on November 30, 2026, leaving
+three minutes after the :17 dispatch before the first checkpoint. Completion is
+still not guaranteed by the clock; later checkpoints handle ordinary delays.
 Each range is refreshed by the first visitor after a new checkpoint; missed
 checkpoints require one current read, not replay. Between windows, reuse the last
 successful copy. The buffer is a policy choice, not proof the sync completed.

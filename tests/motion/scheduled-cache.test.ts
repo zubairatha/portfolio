@@ -6,7 +6,7 @@ import { readThroughWorkerCache } from "../../src/lib/motion/worker-cache";
 import { MotionSourceCache } from "../../cloudflare/source-cache";
 import { sourceResult } from "../../src/lib/motion/assemble";
 
-function setup(at = "2026-11-30T08:30:00Z") {
+function setup(at = "2026-11-30T08:20:00Z") {
   let now = Date.parse(at), pending = Promise.resolve();
   const values = new Map<string, unknown>();
   const state = { storage: {
@@ -25,16 +25,19 @@ function setup(at = "2026-11-30T08:30:00Z") {
 }
 test("UTC checkpoints handle exact boundaries, midnight, EST/EDT and inactive gaps", () => {
   const cases = [
-    ["2026-11-30T08:29:59.999Z", "2026-11-30T04:45:00Z"],
+    ["2026-11-30T08:19:59.999Z", "2026-11-30T04:35:00Z"],
+    ["2026-11-30T08:20:00Z", "2026-11-30T08:20:00Z"],
+    ["2026-11-30T08:24:59.999Z", "2026-11-30T08:20:00Z"],
+    ["2026-11-30T08:25:00Z", "2026-11-30T08:25:00Z"],
     ["2026-11-30T08:30:00Z", "2026-11-30T08:30:00Z"],
-    ["2026-11-30T08:34:59.999Z", "2026-11-30T08:30:00Z"],
     ["2026-11-30T08:35:00Z", "2026-11-30T08:35:00Z"],
-    ["2026-11-30T08:40:00Z", "2026-11-30T08:40:00Z"],
-    ["2026-11-30T08:45:00Z", "2026-11-30T08:45:00Z"],
-    ["2026-11-30T12:29:59Z", "2026-11-30T08:45:00Z"],
-    ["2026-12-01T00:10:00Z", "2026-11-30T20:45:00Z"],
-    ["2026-03-08T04:30:00-04:00", "2026-03-08T08:30:00Z"],
-    ["2026-11-01T03:30:00-05:00", "2026-11-01T08:30:00Z"],
+    ["2026-11-30T08:40:00Z", "2026-11-30T08:35:00Z"],
+    ["2026-11-30T08:45:00Z", "2026-11-30T08:35:00Z"],
+    ["2026-11-30T19:28:00-05:00", "2026-12-01T00:25:00Z"],
+    ["2026-11-30T12:19:59Z", "2026-11-30T08:35:00Z"],
+    ["2026-12-01T00:00:00Z", "2026-11-30T20:35:00Z"],
+    ["2026-03-08T04:20:00-04:00", "2026-03-08T08:20:00Z"],
+    ["2026-11-01T03:20:00-05:00", "2026-11-01T08:20:00Z"],
   ];
   for (const [now, expected] of cases) assert.equal(wearableCheckpoint(Date.parse(now)), Date.parse(expected));
   assert.equal(wearableCachePolicy("schedule"), "schedule");
@@ -55,23 +58,23 @@ test("four checks per cycle, late completion found inside window, late-after-win
     let reads = 0, database = "old";
     const load = async () => { reads++; return database; };
     assert.equal((await readScheduledCache(f.cache, "wearable", load, f.clock)).data, "old");
-    f.at("2026-11-30T08:34:00Z"); await readScheduledCache(f.cache, "wearable", load, f.clock);
-    f.at("2026-11-30T08:35:00Z"); await readScheduledCache(f.cache, "wearable", load, f.clock);
+    f.at("2026-11-30T08:24:00Z"); await readScheduledCache(f.cache, "wearable", load, f.clock);
+    f.at("2026-11-30T08:25:00Z"); await readScheduledCache(f.cache, "wearable", load, f.clock);
     database = "updated-inside-window";
-    f.at("2026-11-30T08:40:00Z"); assert.equal((await readScheduledCache(f.cache, "wearable", load, f.clock)).data, database);
-    f.at("2026-11-30T08:45:00Z"); const last = await readScheduledCache(f.cache, "wearable", load, f.clock);
+    f.at("2026-11-30T08:30:00Z"); assert.equal((await readScheduledCache(f.cache, "wearable", load, f.clock)).data, database);
+    f.at("2026-11-30T08:35:00Z"); const last = await readScheduledCache(f.cache, "wearable", load, f.clock);
     database = "updated-too-late";
-    f.at("2026-11-30T11:00:00Z");
+    f.at("2026-11-30T10:50:00Z");
     assert.deepEqual(await readScheduledCache(f.cache, "wearable", load, f.clock), last);
     assert.equal(reads, 4);
     // Database-read age stays honest, even while the longer cache is deliberately reused.
     assert.equal(sourceResult({ status: "fulfilled", value: last }, 300, Date.now()).status, "stale");
-    f.at("2026-11-30T12:30:00Z"); assert.equal((await readScheduledCache(f.cache, "wearable", load, f.clock)).data, database);
+    f.at("2026-11-30T12:20:00Z"); assert.equal((await readScheduledCache(f.cache, "wearable", load, f.clock)).data, database);
     assert.equal(reads, 5);
   } finally { f.restore(); }
 });
 test("missed checkpoints require one current read; range rollover and restart use correct keys", async () => {
-  const f = setup("2026-11-30T10:00:00Z");
+  const f = setup("2026-11-30T09:50:00Z");
   try {
     let reads = 0; const load = async () => ++reads;
     const first = await readScheduledCache(f.cache, "range-a", load, f.clock);
@@ -86,14 +89,14 @@ test("outage cooldown survives restart, preserves timestamp and hides over-24h e
   try {
     const good = await readScheduledCache(f.cache, "wearable", async () => 0, f.clock);
     let failures = 0; const fail = async (): Promise<number> => { failures++; throw Error("PRIVATE_EXCEPTION"); };
-    f.at("2026-11-30T08:35:00Z");
+    f.at("2026-11-30T08:25:00Z");
     assert.deepEqual(await readScheduledCache(f.cache, "wearable", fail, f.clock), good);
     const restart = new MotionSourceCache(f.state);
     for (let i = 0; i < 20; i++) assert.deepEqual(await readScheduledCache(restart, "wearable", fail, f.clock), good);
     assert.equal(failures, 1);
-    f.at("2026-11-30T08:40:00Z"); await readScheduledCache(restart, "wearable", fail, f.clock);
+    f.at("2026-11-30T08:30:00Z"); await readScheduledCache(restart, "wearable", fail, f.clock);
     assert.equal(failures, 2);
-    f.at("2026-12-01T08:30:00.001Z");
+    f.at("2026-12-01T08:20:00.001Z");
     await assert.rejects(readScheduledCache(restart, "wearable", fail, f.clock), /^Error: MOTION_SOURCE_UNAVAILABLE$/);
     await assert.rejects(readScheduledCache(restart, "wearable", fail, f.clock), /^Error: MOTION_SOURCE_UNAVAILABLE$/);
     assert.equal(failures, 3);
@@ -103,7 +106,7 @@ test("warm concurrent visitors share a lease and keep last-good during refresh",
   const f = setup();
   try {
     const first = await readScheduledCache(f.cache, "wearable", async () => 1, f.clock);
-    f.at("2026-11-30T08:35:00Z");
+    f.at("2026-11-30T08:25:00Z");
     let release!: () => void, started!: () => void, reads = 0;
     const ready = new Promise<void>(resolve => { started = resolve; });
     const blocked = readScheduledCache(f.cache, "wearable", async () => {
@@ -124,21 +127,21 @@ test("cold waiter receives shared result; abandoned leases recover and newer wri
       now: f.clock.now, wait: async () => { waits++; await call("complete", { token: first.token, entry: { readAt: new Date(first.startedAt).toISOString(), data: 7 } }); },
     });
     assert.equal(result.data, 7); assert.equal(waits, 1);
-    f.at("2026-11-30T08:35:00Z"); const abandoned = await (await call("claim")).json();
+    f.at("2026-11-30T08:25:00Z"); const abandoned = await (await call("claim")).json();
     f.advance(15_000); const newer = await (await call("claim")).json();
     assert.equal((await call("complete", { token: abandoned.token, entry: { readAt: new Date(abandoned.startedAt).toISOString(), data: 99 } })).status, 409);
     assert.equal((await call("complete", { token: newer.token, entry: { readAt: new Date(newer.startedAt).toISOString(), data: 8 } })).status, 204);
   } finally { f.restore(); }
 });
 test("invalidation fences in-flight refresh; crossing a checkpoint cannot claim a later read", async () => {
-  const f = setup("2026-11-30T08:34:59Z");
+  const f = setup("2026-11-30T08:24:59Z");
   try {
     let reads = 0;
     const first = await readScheduledCache(f.cache, "wearable", async () => { reads++; f.advance(2_000); return 1; }, f.clock);
-    assert.equal(first.readAt, "2026-11-30T08:34:59.000Z");
+    assert.equal(first.readAt, "2026-11-30T08:24:59.000Z");
     await readScheduledCache(f.cache, "wearable", async () => { reads++; return 2; }, f.clock);
     assert.equal(reads, 2);
-    f.at("2026-11-30T08:40:00Z");
+    f.at("2026-11-30T08:30:00Z");
     await assert.rejects(readScheduledCache(f.cache, "wearable", async () => {
       await f.cache.fetch(new Request("https://cache/clear", { method: "POST" })); return 3;
     }, f.clock), /^Error: MOTION_SOURCE_UNAVAILABLE$/);
@@ -179,7 +182,7 @@ test("cold wait is bounded and coordination storage stays capped", async () => {
     await claim("busy"); let reads = 0;
     await assert.rejects(readScheduledCache(f.cache, "busy", async () => ++reads, f.clock), /^Error: MOTION_SOURCE_UNAVAILABLE$/);
     assert.equal(reads, 0);
-    assert.equal(Date.now(), Date.parse("2026-11-30T08:30:08Z"));
+    assert.equal(Date.now(), Date.parse("2026-11-30T08:20:08Z"));
     for (let i = 0; i < 130; i++) await claim(`range-${i}`);
     assert.equal(Object.keys(f.values.get("scheduled:index") as object).length, 128);
     assert.equal([...f.values.keys()].filter(key => key.startsWith("scheduled:") && key !== "scheduled:index").length, 128);
