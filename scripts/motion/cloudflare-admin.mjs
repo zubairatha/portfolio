@@ -8,9 +8,13 @@ if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Use Node >=22
 process.umask(0o077);
 const action = process.argv[2];
 const branch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-if (!['feature/motion-phase-5-data-access-design', 'feature/motion-dashboard'].includes(branch)) throw Error('FEATURE_BRANCH_REQUIRED');
+if (!['main', 'feature/motion-phase-5-data-access-design', 'feature/motion-dashboard'].includes(branch)) throw Error('DEPLOY_BRANCH_REQUIRED');
 const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
-if (config.account_id !== '187539e0497672269e1876abf51631e2' || config.name !== 'portfolio-motion-feature' || config.routes.length || !config.workers_dev) throw Error('FEATURE_WORKER_REQUIRED');
+const routes = config.routes ?? [];
+const productionRoute = routes.length === 1 && routes[0].pattern === 'zubairatha.com/*' &&
+  routes[0].zone_id === '02dd11a76eb2632046bd526ee3863f75' && !routes[0].custom_domain;
+if (config.account_id !== '187539e0497672269e1876abf51631e2' || config.name !== 'portfolio-motion-feature' ||
+    (branch === 'main' ? !productionRoute : routes.length !== 0) || !config.workers_dev) throw Error('VERIFIED_WORKER_AND_ROUTES_REQUIRED');
 const args = { identity: ['whoami', '--json'], check: ['deploy', '--dry-run', '--outdir', '.private/cloudflare/bundle', '--minify'], deploy: ['deploy', '--minify'], secrets: ['secret', 'bulk'] }[action];
 if (!args) throw Error('UNKNOWN_ACTION');
 if (['deploy','secrets'].includes(action) && !['MOTION_WEARABLE_DB','MOTION_STRENGTH_DB'].every(name => config.hyperdrive?.some(item => item.binding === name && /^[a-f0-9]{32}$/.test(item.id)))) throw Error('VERIFIED_HYPERDRIVE_BINDINGS_REQUIRED');

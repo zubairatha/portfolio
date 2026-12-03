@@ -1,5 +1,37 @@
 # Motion feature deployment
 
+## Production rollout — December 2, 2026
+
+The owner explicitly approved merging Motion to main and deploying it to
+`zubairatha.com`, accepting the previously reported CPU findings. Main now configures
+the existing Worker `portfolio-motion-feature` for the exact route
+`zubairatha.com/*` in zone `02dd11a76eb2632046bd526ee3863f75`. The resource name is
+retained to preserve its verified Hyperdrive, secrets and SQLite cache bindings.
+Its workers.dev URL remains available. No new paid plan is required.
+
+This route runs the full portfolio and Motion application in front of the existing
+Pages origin. Existing DNS and Pages custom-domain configuration are preserved;
+no email or other-subdomain records change. Remove only this Worker route to roll
+back traffic to Pages. Restore the prior main commit before depending on Pages
+builds: this branch's Next server application does not produce static `out/`.
+
+The Git-connected Pages build is separate from Worker deployment and still cannot
+publish this application. For subsequent main releases, use Node 24 with the
+existing authenticated portfolio Wrangler profile: run `npm run build:cloudflare`,
+`npm run check:cloudflare`, the credential scan and synthetic Worker check, then
+`npm run deploy:cloudflare`. Main's deploy helper permits only the exact production
+route above; feature branches remain restricted to zero custom routes. Run hosted
+acceptance with `MOTION_HOSTED_URL=https://zubairatha.com` and the existing local
+administrative configuration. No credentials belong in Git or build environments.
+
+The earlier feature-only approvals and verification below are historical; this
+explicit production approval supersedes their main/domain restrictions. The
+Free-plan CPU limitation remains disclosed, rather than a production blocker at
+the owner's direction. Deployment and verification results are recorded in
+`docs/motion.md` after rollout.
+
+## Earlier feature deployment
+
 The owner approved deploying the feature branch publicly, and explicitly approved
 storing both existing read-only Supabase reader credentials in Cloudflare Hyperdrive.
 The main-branch Pages site (`zubairatha`) and production custom domain are unchanged.

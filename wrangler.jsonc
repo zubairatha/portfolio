@@ -10,7 +10,12 @@
 	],
 	"workers_dev": true,
 	"preview_urls": false,
-	"routes": [],
+	"routes": [
+		{
+			"pattern": "zubairatha.com/*",
+			"zone_id": "02dd11a76eb2632046bd526ee3863f75"
+		}
+	],
 	"assets": {
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"

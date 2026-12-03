@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import nextEnv from '@next/env';
 nextEnv.loadEnvConfig(process.cwd());
 const base = process.env.MOTION_HOSTED_URL;
-assert.ok(base && /^https:\/\/portfolio-motion-feature\.[a-z0-9-]+\.workers\.dev$/.test(base),'Set the feature Worker URL');
+assert.ok(base && (base === 'https://zubairatha.com' || /^https:\/\/portfolio-motion-feature\.[a-z0-9-]+\.workers\.dev$/.test(base)),'Set the approved production or feature Worker URL');
 const token = process.env.MOTION_READ_TOKEN;
 assert.ok(token?.length >= 32,'Configure admin token locally');
 const wearableCheckpoint=now=>{
