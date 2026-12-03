@@ -15,6 +15,7 @@
     "test:motion-live": "node --conditions=react-server --import tsx scripts/motion/verify-live.ts",
     "test:motion-live-http": "node scripts/motion/live-http.mjs",
     "build:cloudflare": "node scripts/motion/build-cloudflare.mjs",
+    "ci:cloudflare": "npm test && npm run typecheck && npm run lint && npm run build:cloudflare && npm run check:cloudflare && node scripts/motion/scan-public.mjs --cloudflare && npm run test:cloudflare",
     "check:cloudflare": "node scripts/motion/cloudflare-admin.mjs check",
     "test:cloudflare": "node scripts/motion/verify-cloudflare.mjs",
     "test:motion-schedule": "node scripts/motion/verify-scheduled-cache.mjs",

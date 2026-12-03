@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Miniflare, convertV4MiniflareOptions, Log, LogLevel } from 'miniflare';
 const token = 'synthetic-worker-test-token-0123456789abcdef';
 const mf = new Miniflare(convertV4MiniflareOptions({
-  name: 'portfolio-motion-feature', scriptPath: '.private/cloudflare/bundle/worker.js', modules: true,
+  name: 'zubairatha', scriptPath: '.private/cloudflare/bundle/worker.js', modules: true,
   compatibilityDate: '2026-11-29', compatibilityFlags: ['nodejs_compat','global_fetch_strictly_public'],
   assets: { directory: '.open-next/assets', binding: 'ASSETS', routerConfig: {has_user_worker:true} },
   durableObjects: { MOTION_SOURCE_CACHE: {className:'MotionSourceCache', useSQLite:true} },

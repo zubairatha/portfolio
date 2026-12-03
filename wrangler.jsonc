@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "portfolio-motion-feature",
+	"name": "zubairatha",
 	"account_id": "187539e0497672269e1876abf51631e2",
 	"main": "cloudflare/worker.ts",
 	"compatibility_date": "2026-11-29",
