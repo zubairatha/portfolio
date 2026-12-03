@@ -10,7 +10,10 @@ There is no browser login, owner cookie, session bridge or Access requirement.
 
 The owner approved a public feature-branch Cloudflare deployment and explicitly
 approved storing both restricted reader credentials in Cloudflare Hyperdrive.
-The existing main-branch Pages production deployment and domain remain unchanged. See [the current roadmap](motion-roadmap.md). Both databases, ingestion and
+On December 2, 2026, the owner subsequently approved merging to main and rolling
+out to `zubairatha.com`, accepting the reported CPU limitation. The existing Worker
+now serves that domain through a zone route; Pages remains the fallback origin.
+See the production rollout record below and [deployment/rollback](motion-cloudflare.md). Both databases, ingestion and
 logging systems remain independent. No new synchronization or always-on backend.
 
 ## Run locally
@@ -356,6 +359,38 @@ Pages' static output configuration does not deploy this Worker application. A ma
 merge alone will not repair that hosting mismatch. No main merge, Pages/DNS/custom
 domain setting, paid plan, backend schema/grant, ingestion or secret change was
 performed in this feature deployment.
+
+## Production rollout — December 2, 2026
+
+Merged `feature/motion-dashboard` with the latest main (`b60b3d9`) in isolated
+checkout `/private/tmp/portfolio-main-rollout`, preserving unrelated local
+investigation changes in the original checkout. Merge `49884fa` has the same
+application tree as feature source `f28ba3c`; production configuration commit
+`39b404e` was pushed to main. No app-source or dependency changes required a rebuild:
+the clean-source, scanned, previously verified OpenNext artifact was reused, with
+a new minified dry-run for the main configuration before deployment.
+
+Worker version `7458baf0-b93b-4e61-8b9c-ac8107f2bcb4` is active at 100% on the
+existing `portfolio-motion-feature` resource. Zone route
+`4fad63a93f1e4e6788314ace64d366c1` maps exactly `zubairatha.com/*` to that Worker.
+The name, Hyperdrive bindings, secret and SQLite objects were retained. Existing
+DNS, Pages custom-domain association, other subdomains, billing and backend
+schema/ingestion are unchanged. Workers.dev remains available.
+
+Production hosted acceptance passed portfolio routes, both blog entries and client
+assets, fresh live sources, complete history, cache reuse, independent protected
+invalidation, anonymous invalidation rejection and invalid-range rejection. Native
+Chrome loaded `https://zubairatha.com/motion/` with all four populated sections.
+Strength retains its 900-second TTL and 2 MB cache limit; Fitbit retains schedule
+mode. These are functional checks, not a claim that the earlier CPU concern was
+fixed or that a load test passed. No paid upgrade was made.
+
+Main's helper now requires main for deployment and secret changes, and restricts
+the route to the approved hostname/zone. The separate Git-connected static Pages
+build can still fail because `out/` is absent; it is not the production Worker
+deployment pipeline. Subsequent Worker releases use the documented build/deploy
+commands. Rollback traffic by removing only the recorded zone route; keep the
+previous successful Pages deployment available. See [deployment](motion-cloudflare.md).
 
 ## Metric and presentation semantics
 

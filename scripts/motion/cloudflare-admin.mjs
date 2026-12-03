@@ -9,6 +9,7 @@ process.umask(0o077);
 const action = process.argv[2];
 const branch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
 if (!['main', 'feature/motion-phase-5-data-access-design', 'feature/motion-dashboard'].includes(branch)) throw Error('DEPLOY_BRANCH_REQUIRED');
+if (['deploy', 'secrets'].includes(action) && branch !== 'main') throw Error('PRODUCTION_WORKER_REQUIRES_MAIN');
 const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
 const routes = config.routes ?? [];
 const productionRoute = routes.length === 1 && routes[0].pattern === 'zubairatha.com/*' &&

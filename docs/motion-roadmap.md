@@ -4,6 +4,13 @@ Updated November 29, 2026 (America/Detroit).
 
 ## Current approved audience
 
+December 2, 2026 update: the owner explicitly approved merging the Motion feature
+to main and deploying it to `zubairatha.com`, accepting the reported Free-plan CPU
+findings. That rollout is complete through the existing Worker and the exact apex
+zone route. This supersedes the historical main/domain restrictions below, without
+authorizing a paid upgrade. See [production evidence](motion.md#production-rollout--december-2-2026)
+and [deployment/rollback](motion-cloudflare.md).
+
 The owner explicitly confirmed that anyone visiting `/motion/` should see the real
 workout/wearable dashboard without login. This supersedes the original handoff's
 private-dashboard restriction and the subsequently implemented owner-session model.

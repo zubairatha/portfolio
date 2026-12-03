@@ -20,7 +20,9 @@ publish this application. For subsequent main releases, use Node 24 with the
 existing authenticated portfolio Wrangler profile: run `npm run build:cloudflare`,
 `npm run check:cloudflare`, the credential scan and synthetic Worker check, then
 `npm run deploy:cloudflare`. Main's deploy helper permits only the exact production
-route above; feature branches remain restricted to zero custom routes. Run hosted
+route above; feature branches may perform zero-route dry runs but cannot deploy or
+change this now-production Worker's secrets. Do not deploy older feature helpers,
+which could remove the production route. Run hosted
 acceptance with `MOTION_HOSTED_URL=https://zubairatha.com` and the existing local
 administrative configuration. No credentials belong in Git or build environments.
 
