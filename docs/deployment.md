@@ -51,5 +51,21 @@ settings now confirm `zubairatha/portfolio`, production branch `main`, the comma
 above, builds enabled and deployment credential `zubairatha-main-builds`. Preview
 builds were disabled in the submitted form. No build-time variables or runtime
 secrets were added. A main push is needed to start the first connected build.
-Automatic deployment and legacy-build shutdown await verification. The original
-Pages project is retained at this checkpoint.
+Automatic deployment is verified: pushing main commit `5cdb943` triggered
+[Workers Build 57359952](https://dash.cloudflare.com/187539e0497672269e1876abf51631e2/workers/services/view/zubairatha/production/builds/57359952-8324-4bf7-af2d-0468d62d5331).
+All validation/build stages and the deploy command succeeded in 2 minutes 32
+seconds. It published version `c1b1cdd5-b4dd-42c6-a1d8-ecd9c8bc5c2f`, confirmed at
+100% traffic by the deployment API. This was Git-triggered, not a manual deploy.
+Post-deployment hosted acceptance passed portfolio routes/assets, both source
+reads, complete history, cache reuse, independent protected invalidation,
+anonymous invalidation rejection and invalid-range rejection. The current zone
+route ID after the automatic deployment is `d5445402163a4bf182685a948c94c40d`;
+its pattern remains exactly `zubairatha.com/*` and its Worker is `zubairatha`.
+
+After that success, legacy Pages branch controls were saved with automatic
+production deployments unchecked and preview branches set to None. The settings
+page confirmed `Automatic deployments: Disabled`; reopening the controls confirmed
+production unchecked and preview None persisted. The Pages project and its
+existing DNS/custom-domain association remain as a fallback; they are not the
+release pipeline. Historical failed Pages checks remain historical and are not
+repaired by disabling future triggers.
