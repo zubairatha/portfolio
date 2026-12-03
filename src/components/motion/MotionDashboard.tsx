@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import MotionChart from "./MotionChart";
 import MotionSelect from "./MotionSelect";
 import { addDays, rangeDates, WEARABLE_START } from "@/lib/motion/range";
@@ -75,6 +75,25 @@ function Running({ history }: { history: MotionHistory }) {
     </div>
   </div></section>;
 }
+function LoadInfo({ description }: { description: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId(), container = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  return <span ref={container} className="motion-load-info" onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }} onPointerLeave={event => { if (event.pointerType === "mouse") setOpen(false); }}>
+    <button type="button" aria-label="About exercise weights and best sets" aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}><span aria-hidden="true">i</span></button>
+    {open && <span id={id} role="tooltip" className="motion-load-tooltip">{description}</span>}
+  </span>;
+}
+
 function Strength({ history }: { history: MotionHistory }) {
   const [period, setPeriod] = useState<Period>("30"), [group, setGroup] = useState("Chest"), [exerciseId, setExerciseId] = useState(""), [keyChoice, setKeyChoice] = useState(""), [selectedId, setSelectedId] = useState<string>(), [unit, setUnit] = useState<"lb" | "kg">("lb");
   const data = history.strength.data, exercises = data?.exercises ?? [];
@@ -97,6 +116,17 @@ function Strength({ history }: { history: MotionHistory }) {
   const selected = progress.history.find(record => `${record.sessionId}:${record.position}` === selectedPoint?.id);
   const load = (kg: number | null) => decimal(displayLoad(kg, unit), 1);
   const setCount = selected && data ? matchingSetCount(data.sets, selected) : 0;
+  const convention = exercise?.loadConvention.split(/\\n|\n/)[0]?.trim();
+  const loadDescription = assisted ? "Assistance weight. Less assistance = a better PR."
+    : comparison?.loadBasis === "per_hand" ? `Weight per hand.${convention?.includes("repetitions per arm") ? " Reps per arm." : ""}`
+    : comparison?.loadBasis === "stack" ? "Displayed stack weight."
+    : convention?.includes("25 lb starting resistance") ? "Both sides’ plates + 25 lb starting resistance."
+    : convention?.includes("including bar") ? "Total weight, including the bar."
+    : convention?.includes("Combined load across both arms") ? "Both arms’ combined weight. Reps per arm."
+    : convention?.includes("One dumbbell") ? "One dumbbell’s weight. Reps per leg."
+    : comparison?.loadBasis === "total" ? "Total weight."
+    : comparison?.loadBasis === "bodyweight" ? "Bodyweight exercise."
+    : "Weight as logged.";
   const eligible = comparison && ["total", "per_hand", "stack", "assistance"].includes(comparison.loadBasis);
   return <section className="motion-section"><Head number="03" title="Strength"><span className="motion-meta">Independent strength log</span></Head>
     {!data ? <p className="motion-sub">Strength source unavailable. Other sections remain usable.</p> : <>
@@ -104,12 +134,12 @@ function Strength({ history }: { history: MotionHistory }) {
       <div className="motion-exercise-bar"><div className="motion-exercise-selects">
         <MotionSelect className="motion-exercise-select" label="Select exercise" value={exercise?.id ?? ""} onChange={value => { setExerciseId(value); setSelectedId(undefined); }} disabled={!available.length} options={available.length ? available.map(exercise => ({ value: exercise.id, label: exercise.name })) : [{ value: "", label: "No exercises logged" }]}/>
         {keys.length > 1 && <MotionSelect label="Equipment and load comparison" value={key} onChange={value => { setKeyChoice(value); setSelectedId(undefined); }} options={keys.map(([key, set], index) => ({ value: key, label: `${set.loadBasis.replaceAll("_", " ")} · setup ${index + 1}` }))}/>}
-      </div><div className="motion-exercise-caption"><span>Best set per session</span><span aria-hidden="true">·</span><MotionSelect className="motion-unit-select" label="Weight unit" value={unit} onChange={value => setUnit(value as "lb" | "kg")} options={[{ value: "lb", label: "lb" }, { value: "kg", label: "kg" }]}/>{comparison && comparison.loadBasis !== "total" && (comparison.loadBasis !== "stack" || keys.length > 1) && <span>· {comparison.loadBasis.replaceAll("_", " ")}</span>}{assisted && <span className="motion-assistance-hint">Lower is better</span>}</div></div>
+      </div><div className="motion-exercise-tools"><LoadInfo key={`${exercise?.id}:${key}`} description={loadDescription}/><MotionSelect className="motion-unit-select" label="Weight unit" value={unit} onChange={value => setUnit(value as "lb" | "kg")} options={[{ value: "lb", label: "lb" }, { value: "kg", label: "kg" }]}/></div></div>
       {!eligible && comparison && <p className="motion-sub">This load basis is excluded from top-set and PR comparisons.</p>}
       <div className="motion-strength-grid"><div className="motion-readout">
         <div><span className="motion-label">Personal record</span><div className="motion-value">{load(progress.best?.loadKg ?? null)} <span>{unit}{progress.best ? ` × ${progress.best.reps}` : ""}</span></div><p className="motion-sub">{progress.best ? dateLabel(progress.best.date) : "No eligible personal record"}</p></div>
         <div><span className="motion-label">Selected session</span><div className="motion-value">{load(selected?.loadKg ?? null)} <span>{unit}</span></div><p className="motion-sub">{selected ? <><span className="motion-session-date">{dateLabel(selected.date)}</span>{selected.reps} reps × {setCount} {setCount === 1 ? "set" : "sets"}</> : "No eligible session in range"}</p></div>
-      </div><div><Range label="Strength" value={period} onChange={setPeriod}/><MotionChart variant="strength" valueLabel={assisted ? "Least assistance" : "Session top set"} label={assisted ? "Assistance progression; lower is better" : "Strength progression"} points={points} range={range} format={value => `${decimal(value)}${value === null ? "" : ` ${unit}`}`} trendLabel="3-session EMA" selectedId={selectedPoint?.id} onSelect={setSelectedId}/></div></div>
+      </div><div><Range label="Strength" value={period} onChange={setPeriod}/><MotionChart variant="strength" valueLabel="Best set" label={assisted ? "Assistance progression; lower is better" : "Strength progression"} points={points} range={range} format={value => `${decimal(value)}${value === null ? "" : ` ${unit}`}`} trendLabel="3-session EMA" selectedId={selectedPoint?.id} onSelect={setSelectedId}/></div></div>
     </>}
   </section>;
 }
