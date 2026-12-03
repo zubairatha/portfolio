@@ -45,9 +45,11 @@ synthetic Worker checks. A local Volta launcher initially selected Node 20; usin
 the actual Node 24/npm executables resolved that local launcher issue.
 
 Workers Builds API reads are denied (Cloudflare code 10000) by the existing CLI
-login. The signed-in dashboard connection form is prepared for the repository,
-main branch and commands above, with Previews disabled. Connecting will create a
-new deployment credential named `zubairatha-main-builds`; the browser's
-security-sensitive-access rule requires action-time approval before submitting.
-The repository connection, automatic deployment and legacy-build shutdown are not
-yet verified complete. The original Pages project is retained at this checkpoint.
+login, so build settings/status are inspected through the signed-in dashboard.
+The owner submitted the prepared connection on December 3, 2026. Dashboard
+settings now confirm `zubairatha/portfolio`, production branch `main`, the commands
+above, builds enabled and deployment credential `zubairatha-main-builds`. Preview
+builds were disabled in the submitted form. No build-time variables or runtime
+secrets were added. A main push is needed to start the first connected build.
+Automatic deployment and legacy-build shutdown await verification. The original
+Pages project is retained at this checkpoint.
