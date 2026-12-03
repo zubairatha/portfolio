@@ -49,15 +49,15 @@ const history=await read('/api/motion/history/');
 assert.equal(history.historyComplete.wearable,true);assert.equal(history.historyComplete.strength,true);
 console.log('Hosted portfolio/routes/assets, fresh live sources, complete history, cache reuse, independent protected invalidation, anonymous rejection and range validation passed.');
 if(process.argv.includes('--expiry')) {
-  await new Promise(resolve=>setTimeout(resolve,32_000));
-  await new Promise(resolve=>setTimeout(resolve,32_000));
+  console.log('Checking hosted 15-minute strength expiry; this opt-in check waits about 15.5 minutes.');
+  for(let i=0;i<29;i++)await new Promise(resolve=>setTimeout(resolve,32_000));
   const refreshed=await read('/api/motion/');
   if(wearableCheckpoint(Date.now())>wearableCheckpoint(Date.parse(third.wearable.readAt))) {
     assert.notEqual(refreshed.wearable.readAt,third.wearable.readAt,'A new wearable checkpoint must refresh');
   } else assert.equal(refreshed.wearable.readAt,third.wearable.readAt);
   assert.notEqual(refreshed.strength.readAt,third.strength.readAt);
   assert.equal(refreshed.strength.status,'fresh');
-  console.log('Hosted 60-second strength expiry passed; wearable followed its independent checkpoint policy.');
+  console.log('Hosted 15-minute strength expiry passed; wearable followed its independent checkpoint policy.');
 }
 if(process.argv.includes('--schedule')) {
   // Keep payloads in memory. Prove reuse beyond the old 300s TTL outside a
@@ -69,6 +69,8 @@ if(process.argv.includes('--schedule')) {
   assert.equal(wearableCheckpoint(Date.now()),bucket,'Checkpoint changed: rerun the long-reuse check outside a refresh window');
   const later=await read('/api/motion/');
   assert.equal(later.wearable.readAt,baseline.wearable.readAt,'Schedule mode must reuse wearable beyond the original 300s TTL');
-  assert.notEqual(later.strength.readAt,baseline.strength.readAt,'Strength retains independent expiry');
-  console.log('Hosted wearable reused its original successful read beyond five minutes; strength refreshed independently.');
+  const strengthAge=Date.now()-Date.parse(baseline.strength.readAt);
+  if(strengthAge<900_000)assert.equal(later.strength.readAt,baseline.strength.readAt,'Strength must reuse data within its 15-minute TTL');
+  else assert.notEqual(later.strength.readAt,baseline.strength.readAt,'Strength must refresh after its independent 15-minute TTL');
+  console.log('Hosted wearable reused its original successful read beyond five minutes; strength followed its independent 15-minute TTL.');
 }

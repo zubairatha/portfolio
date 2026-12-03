@@ -5,6 +5,7 @@ import { readScheduledCache } from "../../src/lib/motion/scheduled-cache";
 import { readThroughWorkerCache } from "../../src/lib/motion/worker-cache";
 import { MotionSourceCache } from "../../cloudflare/source-cache";
 import { sourceResult } from "../../src/lib/motion/assemble";
+import { STRENGTH_TTL } from "../../src/lib/motion/cache-policy";
 
 function setup(at = "2026-11-30T08:20:00Z") {
   let now = Date.parse(at), pending = Promise.resolve();
@@ -148,7 +149,7 @@ test("invalidation fences in-flight refresh; crossing a checkpoint cannot claim 
     assert.equal((await readScheduledCache(f.cache, "wearable", async () => 4, f.clock)).data, 4);
   } finally { f.restore(); }
 });
-test("off returns to 300s reads; strength remains 60s and independent", async () => {
+test("off returns to 300s reads; strength reuses data until its independent 15-minute expiry", async () => {
   const f = setup();
   try {
     let reads = 0; const load = async () => ++reads;
@@ -159,8 +160,11 @@ test("off returns to 300s reads; strength remains 60s and independent", async ()
     assert.equal(reads, 2);
     f.advance(1_000); await readThroughWorkerCache(f.cache, "wearable", 300, load);
     assert.equal(reads, 3);
-    await readThroughWorkerCache(f.cache, "strength", 60, load);
-    f.advance(60_000); await readThroughWorkerCache(f.cache, "strength", 60, load);
+    assert.equal(STRENGTH_TTL, 900);
+    await readThroughWorkerCache(f.cache, "strength", STRENGTH_TTL, load);
+    f.advance(899_999); await readThroughWorkerCache(f.cache, "strength", STRENGTH_TTL, load);
+    assert.equal(reads, 4);
+    f.advance(1); await readThroughWorkerCache(f.cache, "strength", STRENGTH_TTL, load);
     assert.equal(reads, 5);
   } finally { f.restore(); }
 });

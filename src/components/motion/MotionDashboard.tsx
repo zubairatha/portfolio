@@ -4,6 +4,7 @@ import MotionChart from "./MotionChart";
 import MotionSelect from "./MotionSelect";
 import { addDays, rangeDates, WEARABLE_START } from "@/lib/motion/range";
 import { assembleMotion, sourceResult } from "@/lib/motion/assemble";
+import { STRENGTH_TTL, WEARABLE_TTL } from "@/lib/motion/cache-policy";
 import { assistanceProgress, calendarActivity, comparisonKey, dateLabel, timeLabel, decimal, displayLoad, inRange, matchingSetCount, paceLabel, pointsWithTrend, runningSummary, selectedRange, sleepLabel, strengthProgress, type Period } from "@/lib/motion/presentation";
 import type { CalendarDay, MotionHistory, SourceResult, WearableDay } from "@/lib/motion/types";
 
@@ -172,7 +173,7 @@ export default function MotionDashboard() {
     function age<T>(source: SourceResult<T>, ttl: number): SourceResult<T> {
       return source.status === "unavailable" ? source : sourceResult({ status: "fulfilled", value: { data: source.data, readAt: source.readAt } }, ttl, now);
     }
-    return { ...assembleMotion(storedHistory.range, age(storedHistory.wearable, 300), age(storedHistory.strength, 60)), historyComplete: storedHistory.historyComplete };
+    return { ...assembleMotion(storedHistory.range, age(storedHistory.wearable, WEARABLE_TTL), age(storedHistory.strength, STRENGTH_TTL)), historyComplete: storedHistory.historyComplete };
   }, [storedHistory, now]);
   const active = useRef<AbortController | null>(null);
   const load = useCallback(async () => {

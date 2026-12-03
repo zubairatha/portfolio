@@ -143,10 +143,13 @@ Follow-up on December 2: a two-minute shared version-check cache was considered.
 For the expected 100–500 visitors/day, the simpler recommendation became retaining
 the existing cache and increasing strength's TTL to 10–15 minutes if delayed
 updates are acceptable. Neither a TTL increase nor version validation has been
-implemented or approved for implementation. The owner authorized only the 2 MB
+implemented at that point. The owner initially authorized only the 2 MB
 cache-entry limit increase described below. Version validation remains a future
 option if measured query work or freshness needs justify it; it is not a committed
 implementation plan.
+
+The owner subsequently approved a 15-minute strength TTL. It is implemented locally
+with matching browser freshness thresholds; deployment is not yet recorded here.
 
 ### Issue #8 decision — November 30, 2026
 
@@ -185,7 +188,7 @@ refresh policies. Deployment of this change is not yet recorded here.
 
 Wearable defaults to the server-only schedule policy described below. With it
 disabled, local Next.js `unstable_cache` retains the original wearable 300-second
-policy. Strength retains its 60-second policy in both modes. Keys include source/contract version,
+policy. Strength uses a 900-second (15-minute) policy in both modes. Keys include source/contract version,
 range and a hash of configuration plus MOTION_CACHE_VERSION. Exceptions escape
 cached functions, preserving last-good entries. Revalidation is request-driven and
 may serve a previous result while refreshing. No new scheduled task is created.
@@ -308,7 +311,7 @@ MOTION_HOSTED_URL=https://portfolio-motion-feature.zubair-atha09.workers.dev \
   node scripts/motion/verify-hosted.mjs --expiry --schedule
 ```
 
-This uses protected source-cache invalidation, then waits to test one-minute
+This uses protected source-cache invalidation, then waits to test 15-minute
 strength expiry and Fitbit reuse beyond five minutes. Run outside a checkpoint
 window; if a checkpoint changes during the long comparison, it reports an
 inconclusive failure rather than claiming reuse. No production Pages/domain,

@@ -8,9 +8,9 @@ import { invalidateWorkerSource, isWorkerRuntime, readScheduledWorkerSource, rea
 import { wearableCachePolicy } from "./wearable-cache-policy";
 import { readScheduledCache } from "./scheduled-cache";
 import { localWearableCache } from "./local-source-cache";
+import { STRENGTH_TTL, WEARABLE_TTL } from "./cache-policy";
 
-export const WEARABLE_TTL = 300;
-export const STRENGTH_TTL = 60;
+export { STRENGTH_TTL, WEARABLE_TTL } from "./cache-policy";
 export const SOURCE_TAGS = { wearable: "motion:wearable", strength: "motion:strength" };
 
 // Rethrow sanitized errors: throwing preserves Next's last-good entry.
