@@ -148,8 +148,9 @@ cache-entry limit increase described below. Version validation remains a future
 option if measured query work or freshness needs justify it; it is not a committed
 implementation plan.
 
-The owner subsequently approved a 15-minute strength TTL. It is implemented locally
-with matching browser freshness thresholds; deployment is not yet recorded here.
+The owner subsequently approved a 15-minute strength TTL, with matching browser
+freshness thresholds. Both this and the 2 MB cache-entry limit were deployed to the
+feature Worker; see the December 2 deployment entry below.
 
 ### Issue #8 decision — November 30, 2026
 
@@ -180,11 +181,12 @@ Revisit #8 when measured load, history growth or freshness requirements warrant 
 
 ### Current behavior
 
-Local change, December 2, 2026: shared source-cache entries now allow up to
+December 2, 2026: shared source-cache entries now allow up to
 2,000,000 bytes (2 MB) of UTF-8 JSON, including entry metadata, in both TTL and
 scheduled paths. This replaces the previous 1,000,000-character check. It raises
 the permitted size without preallocating storage or changing TTLs, row limits or
-refresh policies. Deployment of this change is not yet recorded here.
+refresh policies. The size change and subsequent 15-minute strength TTL change are
+included in the feature deployment recorded below.
 
 Wearable defaults to the server-only schedule policy described below. With it
 disabled, local Next.js `unstable_cache` retains the original wearable 300-second
@@ -316,6 +318,44 @@ strength expiry and Fitbit reuse beyond five minutes. Run outside a checkpoint
 window; if a checkpoint changes during the long comparison, it reports an
 inconclusive failure rather than claiming reuse. No production Pages/domain,
 backend, billing or credential configuration changed during deployment.
+
+## December 2, 2026 feature Worker deployment
+
+Deployed application source `212932a` (including `a210725`) to the existing public
+`portfolio-motion-feature` Worker. Version:
+`77755e44-7bab-441e-bd5a-63b4852c7464`. The deployment helper now also accepts
+`feature/motion-dashboard`; its account, Worker, binding and no-custom-route guards
+remain enforced. This introduces the 2,000,000-byte cache-entry limit and 900-second
+strength TTL with matching browser freshness handling. Fitbit retains schedule mode.
+
+The Node 24 clean-source OpenNext build, minified Wrangler dry-run, configured
+credential scan across server/client artifacts and exact-bundle synthetic workerd
+checks passed. Hosted portfolio routes, blog content, client assets, both live
+sources, complete history, cache reuse, independent protected invalidation,
+anonymous invalidation rejection and invalid-range rejection passed. A subsequent
+reads still reused fresh strength data at 139 and 245 seconds, beyond the former
+60s TTL. The real-time 15-minute expiry timer was stopped after functional checks
+passed and the CPU findings below prevented production sign-off. Exact reuse just
+before 900 seconds and refresh at 900 seconds passed in the local synthetic test;
+full wall-clock hosted expiry was not verified. The 2 MB boundary was verified
+synthetically, not by inserting large real workout records.
+
+Read-only timing probes returned the expected HTTP statuses for all 18 requests;
+11 matching CPU events were received, so attribution coverage was partial. Among
+those events, Motion page renders used 89 ms and 19 ms; snapshot/history requests
+included 13 ms and 17 ms, and the first invalid-range request used 209 ms. Outcomes
+were `ok`, but these exceed the Free plan's advertised 10 ms CPU allowance. Isolate
+cold/warm state was not established; successful probes do not prove production
+CPU headroom or load acceptance. This remains a reason to resolve runtime CPU
+before a main-domain cutover.
+
+The automatic Pages preview for `212932a` failed after successful Next compilation,
+type/lint checks and page generation: `Output directory "out" not found`.
+[Build log](https://dash.cloudflare.com/187539e0497672269e1876abf51631e2/pages/view/zubairatha/57256197-3ae8-4294-92b4-070f3a813375).
+Pages' static output configuration does not deploy this Worker application. A main
+merge alone will not repair that hosting mismatch. No main merge, Pages/DNS/custom
+domain setting, paid plan, backend schema/grant, ingestion or secret change was
+performed in this feature deployment.
 
 ## Metric and presentation semantics
 

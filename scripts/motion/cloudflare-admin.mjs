@@ -8,7 +8,7 @@ if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Use Node >=22
 process.umask(0o077);
 const action = process.argv[2];
 const branch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-if (branch !== 'feature/motion-phase-5-data-access-design') throw Error('FEATURE_BRANCH_REQUIRED');
+if (!['feature/motion-phase-5-data-access-design', 'feature/motion-dashboard'].includes(branch)) throw Error('FEATURE_BRANCH_REQUIRED');
 const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
 if (config.account_id !== '187539e0497672269e1876abf51631e2' || config.name !== 'portfolio-motion-feature' || config.routes.length || !config.workers_dev) throw Error('FEATURE_WORKER_REQUIRED');
 const args = { identity: ['whoami', '--json'], check: ['deploy', '--dry-run', '--outdir', '.private/cloudflare/bundle', '--minify'], deploy: ['deploy', '--minify'], secrets: ['secret', 'bulk'] }[action];
