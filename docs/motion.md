@@ -285,9 +285,6 @@ backend, billing or credential configuration changed during deployment.
   the same exercise/equipment/load-basis group. Lower is better; ties prefer more
   reps, then the earliest session. Zero assistance remains valid.
   Corrections can change both PR and earliest eligible log.
-- Change is the absolute all-time best minus first eligible top-set load in the
-  same comparison group (negative means less assistance for assisted exercises). It is independent of selected chart range. No invented
-  percentage or division by a zero baseline.
 - EMA uses alpha 0.5, initialized from the first valid observation, revealed after
   three valid observations. Null emits a gap without updating EMA. Compute over
   discovered history before slicing visible ranges. Distance charts show per-run

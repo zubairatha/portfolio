@@ -82,9 +82,9 @@ function Strength({ history }: { history: MotionHistory }) {
   const groups = [...new Set(exercises.flatMap(exercise => exercise.muscleGroups))].sort((a,b) => {
     const rank = (name: string) => { const index = groupOrder.indexOf(name.toLowerCase()); return index < 0 ? groupOrder.length : index; };
     return rank(a) - rank(b) || a.localeCompare(b);
-  }).concat("All");
-  const activeGroup = groups.find(name => name.toLowerCase() === group.toLowerCase()) ?? "All";
-  const available = exercises.filter(exercise => activeGroup === "All" || exercise.muscleGroups.includes(activeGroup));
+  });
+  const activeGroup = groups.find(name => name.toLowerCase() === group.toLowerCase()) ?? groups[0] ?? "";
+  const available = exercises.filter(exercise => exercise.muscleGroups.includes(activeGroup));
   const exercise = available.find(exercise => exercise.id === exerciseId) ?? available[0];
   const keys = [...new Map((data?.sets ?? []).filter(set => set.exerciseId === exercise?.id).map(set => [comparisonKey(set), set])).entries()].sort(([a],[b]) => a.localeCompare(b));
   const key = keys.find(([key]) => key === keyChoice)?.[0] ?? keys[0]?.[0] ?? "";
@@ -106,9 +106,8 @@ function Strength({ history }: { history: MotionHistory }) {
       </div><div className="motion-exercise-caption"><span>{assisted ? "Least assistance per session · lower is better" : "Heaviest logged set per session"}</span><span aria-hidden="true">·</span><MotionSelect className="motion-unit-select" label="Weight unit" value={unit} onChange={value => setUnit(value as "lb" | "kg")} options={[{ value: "lb", label: "lb" }, { value: "kg", label: "kg" }]}/>{comparison && comparison.loadBasis !== "total" && <span>· {comparison.loadBasis.replaceAll("_", " ")}</span>}</div></div>
       {!eligible && comparison && <p className="motion-sub">This load basis is excluded from top-set and PR comparisons.</p>}
       <div className="motion-strength-grid"><div className="motion-readout">
-        <div><span className="motion-label">Personal record / all time</span><div className="motion-value">{load(progress.best?.loadKg ?? null)} <span>{unit}{progress.best ? ` × ${progress.best.reps}` : ""}</span></div><p className="motion-sub">{progress.best ? dateLabel(progress.best.date) : "No eligible personal record"}</p></div>
-        <div><span className="motion-label">{selected ? dateLabel(selected.date) : "Selected session"}</span><div className="motion-value">{load(selected?.loadKg ?? null)} <span>{unit}</span></div><p className="motion-sub">{selected ? `${selected.reps} reps × ${matchingSetCount(data.sets, selected)} sets at weight` : "No eligible session in range"}</p></div>
-        <div><span className="motion-label" title={assisted ? "Least assistance minus first session’s least assistance; negative means less assistance" : "All-time best minus the first eligible logged set in this comparison group"}>Change from first log</span><div className="motion-value">{progress.changeKg === null ? "—" : `${progress.changeKg >= 0 ? "+" : ""}${load(progress.changeKg)}`} <span>{unit}</span></div><p className="motion-sub">{progress.first ? `Baseline ${dateLabel(progress.first.date)}` : "No eligible baseline"}</p></div>
+        <div><span className="motion-label">Personal record</span><div className="motion-value">{load(progress.best?.loadKg ?? null)} <span>{unit}{progress.best ? ` × ${progress.best.reps}` : ""}</span></div><p className="motion-sub">{progress.best ? dateLabel(progress.best.date) : "No eligible personal record"}</p></div>
+        <div><span className="motion-label">{selected ? dateLabel(selected.date) : "Selected session"}</span><div className="motion-value">{load(selected?.loadKg ?? null)} <span>{unit}</span></div><p className="motion-sub">{selected ? `${selected.reps} reps × ${matchingSetCount(data.sets, selected)} sets` : "No eligible session in range"}</p></div>
       </div><div><Range label="Strength" value={period} onChange={setPeriod}/><MotionChart variant="strength" valueLabel={assisted ? "Least assistance" : "Session top set"} label={assisted ? "Assistance progression; lower is better" : "Strength progression"} points={points} range={range} format={value => `${decimal(value)}${value === null ? "" : ` ${unit}`}`} trendLabel="3-session EMA" selectedId={selectedPoint?.id} onSelect={setSelectedId}/></div></div>
     </>}
   </section>;
