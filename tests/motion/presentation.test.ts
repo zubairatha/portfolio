@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calendarActivity, comparisonKey, ema, matchingSetCount, pointsWithTrend, selectedRange, strengthProgress, timeLabel } from "../../src/lib/motion/presentation";
+import { assistanceProgress, calendarActivity, comparisonKey, ema, matchingSetCount, pointsWithTrend, selectedRange, strengthProgress, timeLabel } from "../../src/lib/motion/presentation";
 import type { StrengthRecord } from "../../src/lib/motion/types";
 import type { CalendarDay } from "../../src/lib/motion/types";
 
@@ -43,4 +43,32 @@ test("graph times use Detroit's seasonal timezone, independent of host timezone"
   assert.equal(timeLabel("2026-03-08T07:00:00Z"), "3:00 AM EDT");
   assert.equal(timeLabel("2026-11-01T05:30:00Z"), "1:30 AM EDT");
   assert.equal(timeLabel("2026-11-01T06:30:00Z"), "1:30 AM EST");
+});
+
+
+test("assistance PRs minimize load across reps within equipment, including zero and corrections", () => {
+  const set = (overrides: Partial<StrengthRecord>) => record({ exerciseId: "pull-up", loadBasis: "assistance", ...overrides });
+  const sessions = ["first", "second", "third"].map((id, i) => ({ id, date: `2026-11-${21+i}`, timezone: "America/Detroit", revision: 1 }));
+  const first = set({ loadKg: 40 });
+  const sets = [first, set({ position: 2, loadKg: 35 }), set({ sessionId: "second", loadKg: 30 }),
+    set({ sessionId: "second", position: 2, loadKg: 30 }), set({ sessionId: "third", loadKg: 30 }),
+    set({ sessionId: "third", position: 2, loadKg: 5, reps: 3 }),
+    set({ sessionId: "third", loadKg: 0, kind: "warmup" }),
+    set({ sessionId: "third", loadKg: 0, equipmentKey: "different" }),
+    set({ sessionId: "third", loadKg: null, weight: null, unit: null, loadStatus: "unknown" }),
+    set({ sessionId: "missing", loadKg: 0 })];
+  const key = comparisonKey(first);
+  const progress = assistanceProgress(sets, sessions, key);
+  assert.deepEqual(progress.history.map(row => row.loadKg), [35, 30, 5]);
+  assert.equal(progress.best?.sessionId, "third");
+  assert.equal(progress.best?.reps, 3);
+  assert.equal(progress.changeKg, -30);
+  assert.equal(matchingSetCount(sets, progress.history[1]), 2);
+  const tied = assistanceProgress([first, set({ sessionId: "second", loadKg: 40, reps: 10 }), set({ sessionId: "third", loadKg: 40, reps: 10 })], sessions, key);
+  assert.equal(tied.best?.sessionId, "second");
+  assert.equal(tied.best?.reps, 10);
+  assert.equal(assistanceProgress([...sets, set({ sessionId: "third", position: 3, loadKg: 0 })], sessions, key).best?.loadKg, 0);
+  const corrected = sets.filter(row => row.sessionId !== "second" && row.sessionId !== "third");
+  assert.equal(assistanceProgress(corrected, sessions, key).best?.loadKg, 35);
+  assert.equal(assistanceProgress([], sessions, key).changeKg, null);
 });

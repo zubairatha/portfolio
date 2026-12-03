@@ -1,5 +1,5 @@
 import { addDays } from "./range";
-import type { CalendarDay, DateRange, MotionHistory, StrengthRecord, StrengthSet } from "./types";
+import type { CalendarDay, DateRange, MotionHistory, StrengthRecord, StrengthSet, StrengthSession } from "./types";
 
 export type Period = "7" | "30" | "all";
 export type ChartPoint = { id: string; date: string; value: number | null; trend: number | null; detail?: string };
@@ -38,6 +38,24 @@ export function strengthProgress(records: StrengthRecord[], personalRecords: Str
     .sort((a,b) => a.date.localeCompare(b.date) || a.sessionId.localeCompare(b.sessionId));
   const first = history[0] ?? null;
   const best = personalRecords.find(record => comparisonKey(record) === key && record.metric === "heaviest") ?? null;
+  return { history, first, best, changeKg: best?.loadKg != null && first?.loadKg != null ? best.loadKg - first.loadKg : null };
+}
+/** Same comparison groups as other lifts, ranked by lower assistance, then higher reps. */
+export function assistanceProgress(sets: StrengthSet[], sessions: StrengthSession[], key: string) {
+  const dates = new Map(sessions.map(session => [session.id, session]));
+  const tops = new Map<string, StrengthRecord>();
+  for (const set of sets) {
+    if (set.loadBasis !== "assistance" || comparisonKey(set) !== key || set.kind !== "working" ||
+      set.loadStatus !== "known" || set.loadKg === null || set.reps <= 0) continue;
+    const session = dates.get(set.sessionId);
+    if (!session) continue;
+    const current = tops.get(set.sessionId);
+    if (!current || set.loadKg < current.loadKg! || set.loadKg === current.loadKg && (set.reps > current.reps || set.reps === current.reps && set.position < current.position))
+      tops.set(set.sessionId, { ...set, date: session.date, revision: session.revision });
+  }
+  const history = [...tops.values()].sort((a,b) => a.date.localeCompare(b.date) || a.sessionId.localeCompare(b.sessionId));
+  const first = history[0] ?? null;
+  const best = history.reduce<StrengthRecord | null>((best, record) => !best || record.loadKg! < best.loadKg! || record.loadKg === best.loadKg && record.reps > best.reps ? record : best, null);
   return { history, first, best, changeKg: best?.loadKg != null && first?.loadKg != null ? best.loadKg - first.loadKg : null };
 }
 export function matchingSetCount(sets: StrengthSet[], selected: StrengthRecord): number {
