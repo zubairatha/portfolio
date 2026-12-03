@@ -20,8 +20,8 @@ function describeDay(day: CalendarDay): string {
 function FitbitStatus({ history }: { history: MotionHistory | null }) {
   const source = history?.wearable;
   const observedAt = source?.data?.days.map(day => day.observedAt).sort().at(-1);
-  return <div className="motion-device" aria-label="Fitbit Air · Live">
-    <div className="motion-device-heading"><span>Fitbit Air</span><span className="motion-device-state"><i aria-hidden="true"/>Live</span></div>
+  return <div className="motion-device" aria-label="Fitbit Air">
+    <div className="motion-device-heading"><span>Fitbit Air</span><span className="motion-device-state" aria-hidden="true"><i/></span></div>
     {observedAt ? <time dateTime={observedAt} title="Latest successful source observation; not a device-sync watermark">Last refreshed {new Date(observedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Detroit", timeZoneName: "short" })}</time> : <span className="motion-device-refreshed">Last refresh unavailable</span>}
   </div>;
 }
@@ -200,7 +200,7 @@ export default function MotionDashboard() {
     document.addEventListener("visibilitychange", hidden); window.addEventListener("pagehide", clear); window.addEventListener("pageshow", restore);
     return () => { active.current?.abort(); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", clear); window.removeEventListener("pageshow", restore); };
   }, [load]);
-  return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal activity / training log</span><h1>Motion<span>.</span></h1><p>Activity, running, strength and rest.</p></div><FitbitStatus history={history}/></div>
+  return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal training log</span><h1>Motion<span>.</span></h1></div><FitbitStatus history={history}/></div>
     <>
       {error && <div className="motion-feedback" role="alert">{error} <button onClick={() => void load()}>Try again</button></div>}
       {loading && <p className="motion-feedback" role="status">{history ? "Refreshing activity…" : "Loading activity history…"}</p>}
