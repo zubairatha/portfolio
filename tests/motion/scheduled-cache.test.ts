@@ -169,7 +169,7 @@ test("oversized replacement preserves last-good and bounds rejected attempts", a
   try {
     const good = await readScheduledCache(f.cache, "wearable", async () => "good", f.clock);
     f.advance(300_000); let reads = 0;
-    const huge = async () => { reads++; return "x".repeat(1_000_001); };
+    const huge = async () => { reads++; return "x".repeat(2_000_001); };
     assert.deepEqual(await readScheduledCache(f.cache, "wearable", huge, f.clock), good);
     assert.deepEqual(await readScheduledCache(f.cache, "wearable", huge, f.clock), good);
     assert.equal(reads, 1);

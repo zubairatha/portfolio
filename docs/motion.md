@@ -96,6 +96,58 @@ No ingestion credential is reused. Never disable certificate verification.
 
 ## Caches and freshness
 
+### Strength version-validation decision — December 2, 2026
+
+**Initial decision: prefer database-version validation over webhooks. Subsequent
+discussion deferred implementation; see the follow-up below.**
+Strength data changes on demand through ChatGPT, usually daily or every other day.
+Repeatedly fetching unchanged strength data after a 60-second TTL is unnecessary.
+Unlike Fitbit, strength has no predictable ingestion schedule to align reads with.
+
+Planned behavior:
+
+- Maintain one private database version record, optionally with an update timestamp.
+  Database triggers must change the version for every relevant insert, update or
+  delete affecting the dashboard, including exercise metadata and corrections.
+- On a page load/reload that requests strength data, read the small version record
+  and compare it with the version stored alongside the shared server cache entry.
+  Reuse a matching entry; fetch the requested range only when its entry is missing
+  or its version differs. A new visitor can reuse another visitor's cached result.
+- Do not write a last-visit or last-read timestamp to Supabase. Keep cache metadata
+  on the server. Fitbit's existing schedule cache stays independent.
+- Replace strength's time-based refresh requirement and adjust its current 24-hour
+  retention/freshness handling so successfully validated, unchanged data can remain
+  usable. Track last version verification separately from last full data fetch;
+  failed verification must not be reported as a successful freshness check.
+- Coordinate concurrent refreshes. Associate fetched data with a version safely
+  when writes occur during a refresh; never label older data with a newer version.
+  Respect existing range, payload and cache-size limits: entries can still be absent
+  or evicted and require fetching even without a database change.
+
+Why defer notifications: standard Supabase Database Webhooks fire per changed row,
+not once per completed workout. Statement-level triggers can reduce notifications
+but do not group a multi-statement workout save automatically. Reliable grouping,
+delivery and missed-notification recovery add complexity that is not justified yet.
+Version checks retain a small database read on visits while avoiding unnecessary
+full projections. Revisit notifications if measured traffic warrants them. An hourly
+backup check was discussed only as part of the deferred webhook option; it is not
+the selected version-validation policy.
+
+This updates the intended strength-cache direction from the November 30 decision
+below. Implementation still requires coordinated database triggers/reader access,
+application cache changes and verification; the running strength policy remains
+60 seconds until that work is completed. No schema, grants, runtime or deployment
+changes were authorized or performed by this documentation entry.
+
+Follow-up on December 2: a two-minute shared version-check cache was considered.
+For the expected 100–500 visitors/day, the simpler recommendation became retaining
+the existing cache and increasing strength's TTL to 10–15 minutes if delayed
+updates are acceptable. Neither a TTL increase nor version validation has been
+implemented or approved for implementation. The owner authorized only the 2 MB
+cache-entry limit increase described below. Version validation remains a future
+option if measured query work or freshness needs justify it; it is not a committed
+implementation plan.
+
 ### Issue #8 decision — November 30, 2026
 
 Backend notifications and prepared-snapshot integration are deferred; retain the
@@ -124,6 +176,12 @@ Longer TTLs trade delayed updates for fewer reads; none have been changed.
 Revisit #8 when measured load, history growth or freshness requirements warrant it.
 
 ### Current behavior
+
+Local change, December 2, 2026: shared source-cache entries now allow up to
+2,000,000 bytes (2 MB) of UTF-8 JSON, including entry metadata, in both TTL and
+scheduled paths. This replaces the previous 1,000,000-character check. It raises
+the permitted size without preallocating storage or changing TTLs, row limits or
+refresh policies. Deployment of this change is not yet recorded here.
 
 Wearable defaults to the server-only schedule policy described below. With it
 disabled, local Next.js `unstable_cache` retains the original wearable 300-second

@@ -1,5 +1,6 @@
 import { SCHEDULE_LEASE_MS, SCHEDULE_RETRY_MS, SOURCE_MAX_AGE_MS, usableSourceEntry, wearableCheckpoint } from "../src/lib/motion/wearable-cache-policy";
 import type { CacheEntry } from "./source-cache";
+import { cacheEntryFits } from "./cache-entry-size";
 type Record = { entry?: CacheEntry; lease?: { token: string; startedAt: number }; retryAt?: number };
 type Storage = { get<T>(key: string): Promise<T | undefined>; put(key: string, value: unknown): Promise<void>; delete(keys: string | string[]): Promise<unknown> };
 /** Called inside the source object's short concurrency gate. Never performs SQL. */
@@ -32,7 +33,7 @@ export async function scheduledCacheRequest(storage: Storage, key: string, path:
   if (path !== "/scheduled/complete" && path !== "/scheduled/fail") return new Response(null, { status: 404 });
   const entry = body.entry;
   const valid = path === "/scheduled/complete" && entry && usableSourceEntry(entry, now) &&
-    Date.parse(entry.readAt) === record.lease.startedAt && JSON.stringify(entry).length <= 1_000_000;
+    Date.parse(entry.readAt) === record.lease.startedAt && cacheEntryFits(entry);
   if (valid) { record.entry = entry; delete record.retryAt; }
   else record.retryAt = now + SCHEDULE_RETRY_MS;
   delete record.lease;

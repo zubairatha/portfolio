@@ -1,5 +1,6 @@
 /** Private internal source cache. No public route, database credential or sync job. */
 import { scheduledCacheRequest } from "./scheduled-source-cache";
+import { cacheEntryFits } from "./cache-entry-size";
 export type CacheEntry = { readAt: string; data: unknown };
 type Storage = {
   get<T>(key: string): Promise<T | undefined>;
@@ -35,7 +36,7 @@ export class MotionSourceCache {
         // An invalidation cannot be undone by a refresh already in flight.
         if (generation !== body.generation) return new Response(null, { status: 409 });
         if (!body.entry || !Number.isFinite(Date.parse(body.entry.readAt)) || Date.parse(body.entry.readAt) > Date.now() + 60_000 ||
-            Date.now() - Date.parse(body.entry.readAt) > 86_400_000 || JSON.stringify(body.entry).length > 1_000_000) return new Response(null, { status: 413 });
+            Date.now() - Date.parse(body.entry.readAt) > 86_400_000 || !cacheEntryFits(body.entry)) return new Response(null, { status: 413 });
         const index = await storage.get<Record<string, string>>("index") ?? {};
         const expired = Object.keys(index).filter(key => Date.now() - Date.parse(index[key]) > 86_400_000);
         for (const key of expired) delete index[key];
