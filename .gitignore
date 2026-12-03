@@ -15,6 +15,11 @@
 
 # next.js
 /.next/
+/.next-motion-verify/
+/.next-cloudflare/
+/.open-next/
+/.wrangler/
+.dev.vars*
 /out/
 
 # production
@@ -32,6 +37,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -46,3 +52,7 @@ content/posts/hello-world.mdx
 
 # files
 projects.txt
+
+# Local Motion implementation notes (never publish health data or credentials)
+/MOTION_PROGRESS.md
+/.private/

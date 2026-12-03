@@ -4,7 +4,9 @@ A personal portfolio built with Next.js, TypeScript, Tailwind CSS, and MDX. Incl
 
 ## Run locally
 
-Requires Node.js 20+ and npm. No environment variables are required.
+Requires Node.js 20+ and npm. No environment variables are required for the public
+portfolio. The Motion dashboard reads publicly through server-only database configuration; see
+[Motion setup](docs/motion.md).
 
 ```bash
 git clone https://github.com/zubairatha/portfolio.git
@@ -14,6 +16,12 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+The Motion dashboard is available at `/motion/` without login, including its
+normalized activity data. Use `npm run dev` (or `npm run motion:dev`) and open
+http://localhost:3000/motion/. Existing restricted database credentials stay in
+ignored `.env.local`; the cache-invalidation token remains administrative only.
+See [Motion](docs/motion.md) for data semantics and hosting acceptance.
 
 ## Customize
 
@@ -54,15 +62,22 @@ npm run lint
 npm run build
 ```
 
-The site exports to `out/`. Deploy that directory to a static host such as Cloudflare Pages, using `npm run build` as the build command and `out` as the output directory.
+Deploy with a supported Next.js Node runtime. Existing public pages are
+prerendered where possible; the public Motion API uses server-only restricted readers.
+The feature branch deploys through OpenNext to Cloudflare Workers with Hyperdrive
+and independent private source caches. Cloudflare tooling requires Node 22.12+
+(Node 24 LTS recommended); see [feature deployment](docs/motion-cloudflare.md).
+Static-only `out/` deployment cannot serve Motion. The existing `vercel.json` is a
+legacy static configuration, not the deployment plan for this branch. No hosting
+deployment is performed by a local build.
 
 To preview the production build locally:
 
 ```bash
-python3 -m http.server 8080 --directory out
+npm start
 ```
 
-Open http://localhost:8080.
+Open http://localhost:3000.
 
 ## License
 
