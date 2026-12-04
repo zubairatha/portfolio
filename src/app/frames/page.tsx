@@ -10,7 +10,6 @@ export default function Frames() {
       <div className="page-heading">
         <div className="eyebrow">A SPACE FOR PHOTOGRAPHS</div>
         <h1 className="page-title">Frames<span className="text-[var(--accent)]">.</span></h1>
-        <p className="page-description">Places, passing light, and a few things I stopped to notice.</p>
       </div>
       <div className="album-shelf">
         {ALBUMS.map((album, index) => {

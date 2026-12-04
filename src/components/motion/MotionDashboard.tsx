@@ -202,7 +202,14 @@ export default function MotionDashboard() {
     document.addEventListener("visibilitychange", hidden); window.addEventListener("pagehide", clear); window.addEventListener("pageshow", restore);
     return () => { active.current?.abort(); document.removeEventListener("visibilitychange", hidden); window.removeEventListener("pagehide", clear); window.removeEventListener("pageshow", restore); };
   }, [load]);
-  return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal training log</span><h1>Motion<span>.</span></h1></div><FitbitStatus history={history}/></div>
+  return <div className="container inner-page motion-page">
+    <div className="page-heading motion-hero">
+      <div>
+        <div className="eyebrow">Personal training log</div>
+        <h1 className="page-title">Motion<span className="text-[var(--accent)]">.</span></h1>
+      </div>
+      <FitbitStatus history={history} />
+    </div>
     <>
       {error && <div className="motion-feedback" role="alert">{error} <button onClick={() => void load()}>Try again</button></div>}
       {loading && <MotionLoader compact={!!history} label={history ? "Refreshing activity…" : "Loading activity history…"} />}

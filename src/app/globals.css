@@ -39,7 +39,7 @@
   /* HOME — ONE SCREEN, NO TEASERS */
   .home-wrap{min-height:calc(100svh - 92px - 71px);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(260px,.88fr);align-items:center;gap:clamp(20px,4vw,70px);padding:25px 0 74px}
   .home-text{padding:18px 0 0;max-width:615px;position:relative;z-index:2}
-  .home-title{font-family:var(--serif);font-size:clamp(55px,7.5vw,97px);font-weight:400;letter-spacing:-.076em;line-height:1.04;margin:27px 0 24px}
+  .home-title{font-family:var(--serif);font-size:clamp(50px,6.75vw,87px);font-weight:400;letter-spacing:-.076em;line-height:1.04;margin:27px 0 24px}
   .home-title .period{color:var(--accent)}
   .home-intro{color:#546358;font-size:clamp(15px,1.5vw,17px);line-height:1.85;max-width:510px;letter-spacing:-.014em}
   .home-intro p{margin:0 0 14px}
@@ -123,7 +123,7 @@
     .logo .name{font-size:24px}.logo .field{font-size:19px}.logo .slash{font-size:19px}
     .primary-nav{gap:18px}.nav-link{font-size:12px}
     .home-wrap{min-height:calc(100svh - 77px - 71px);grid-template-columns:1fr 250px;gap:0;padding-bottom:35px}
-    .home-title{font-size:clamp(51px,8vw,75px)}
+    .home-title{font-size:clamp(46px,7.2vw,68px)}
     .work-item,.degree,.section-heading{grid-template-columns:145px minmax(0,1fr)}
     .project-entry{grid-template-columns:145px 1fr 17px}.project-detail{margin-left:173px}
     .post{grid-template-columns:105px 1fr 20px;gap:18px}
@@ -136,7 +136,7 @@
     .nav-link{font-size:12px}
     .home-wrap{min-height:calc(100svh - 117px - 70px);display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:22px 0 35px;gap:0}
     .home-text{padding-top:20px}
-    .home-title{font-size:58px;margin:21px 0 19px}
+    .home-title{font-size:52px;margin:21px 0 19px}
     .home-intro{font-size:14px;line-height:1.85}
     .home-meta{margin-top:24px}
     .inner-page{padding:45px 0 64px}
@@ -282,13 +282,24 @@ html:has(dialog[open]){overflow:hidden}
 /* Tailwind resets the native dialog margin; restore centering in the top layer. */
 dialog{position:fixed;inset:0;margin:auto;height:fit-content}
 .photo-thumbnail picture{display:block;width:100%;height:100%}
-.intro-role-line{display:block;min-height:1.85em;margin-bottom:6px}
-.rotating-role{white-space:nowrap}
-.role-caret{display:inline-block;width:1px;height:.95em;margin-left:3px;vertical-align:-.05em;background:var(--accent);opacity:.65}
-@media(prefers-reduced-motion:reduce){.role-caret{display:none}}
-
-.intro-photo-link{color:var(--accent-dark);text-decoration:underline;text-decoration-color:#cdb7a7;text-underline-offset:4px;transition:text-decoration-color .2s}
-.intro-photo-link:hover{text-decoration-color:var(--accent-dark)}
+.home-intro a{color:var(--accent-dark);text-decoration:underline;text-decoration-color:#cdb7a7;text-underline-offset:4px;transition:text-decoration-color .2s;white-space:nowrap}
+.home-intro a:hover{text-decoration-color:var(--accent-dark)}
+.home-ford-logo{
+  display:inline-block;
+  width:3.75em;
+  aspect-ratio:8 / 3;
+  margin-inline-start:.25em;
+  vertical-align:middle;
+  background-color:var(--ink);
+  mask:url("/images/ford.svg") center / contain no-repeat;
+  transition:transform .2s ease;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .home-ford-logo:hover{transform:rotate(-6deg)}
+}
+@media(forced-colors:active){
+  .home-ford-logo{background-color:CanvasText;forced-color-adjust:none}
+}
 
 
 /* Center the introduction within the homepage. */
@@ -296,7 +307,6 @@ dialog{position:fixed;inset:0;margin:auto;height:fit-content}
 .home-page .home-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:38px 0 44px}
 .home-page .home-text{width:100%;max-width:615px;padding-top:0;text-align:center}
 .home-page .home-intro{max-width:550px;margin-inline:auto}
-.intro-photo-link{white-space:nowrap}
 @media(max-width:800px){.home-page{min-height:calc(100svh - 148px)}.home-page .home-wrap{padding:35px 0 40px}}
 @media(max-width:590px){.home-page{min-height:calc(100svh - 205px)}.home-page .home-wrap{padding:28px 0 30px}}
 
@@ -342,7 +352,7 @@ dialog{position:fixed;inset:0;margin:auto;height:fit-content}
 [data-theme="dark"] :is(.impact-strip,.detail-panel,.text-link,.detail-toggle,.project-detail a){border-color:var(--line-strong)}
 [data-theme="dark"] :is(.resume-document,.photo-dialog){background:var(--paper)}
 [data-theme="dark"] .photo-dialog::backdrop{background:var(--paper)}
-[data-theme="dark"] .intro-photo-link{text-decoration-color:var(--line-strong)}
+[data-theme="dark"] .home-intro a{text-decoration-color:var(--line-strong)}
 [data-theme="dark"] .search-wrap input::placeholder{color:var(--muted)}
 [data-theme="dark"] .search-wrap svg{stroke:var(--muted)}
 [data-theme="dark"] .prose{
