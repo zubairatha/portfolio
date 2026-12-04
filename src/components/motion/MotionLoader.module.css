@@ -1,0 +1,24 @@
+.loader {
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  padding-block: 24px;
+}
+
+.loader picture,
+.loader img {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+
+.compact {
+  min-height: 80px;
+  padding-block: 8px;
+}
+
+.compact picture,
+.compact img {
+  width: 64px;
+  height: 64px;
+}

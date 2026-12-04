@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import MotionChart from "./MotionChart";
 import MotionSelect from "./MotionSelect";
+import MotionLoader from "./MotionLoader";
 import { addDays, rangeDates, WEARABLE_START } from "@/lib/motion/range";
 import { assembleMotion, sourceResult } from "@/lib/motion/assemble";
 import { STRENGTH_TTL, WEARABLE_TTL } from "@/lib/motion/cache-policy";
@@ -204,7 +205,7 @@ export default function MotionDashboard() {
   return <div className="container motion-page"><div className="motion-hero"><div><span className="eyebrow">Personal training log</span><h1>Motion<span>.</span></h1></div><FitbitStatus history={history}/></div>
     <>
       {error && <div className="motion-feedback" role="alert">{error} <button onClick={() => void load()}>Try again</button></div>}
-      {loading && <p className="motion-feedback" role="status">{history ? "Refreshing activity…" : "Loading activity history…"}</p>}
+      {loading && <MotionLoader compact={!!history} label={history ? "Refreshing activity…" : "Loading activity history…"} />}
       {history && <>
         <Consistency history={history}/><Running history={history}/><Strength history={history}/>
         <section className="motion-section"><Head number="04" title="Rest"><span className="motion-meta">Recorded daily measurements</span></Head><div className="motion-rest-grid"><RestMetric history={history} name="Sleep duration" metric="sleepMinutes" unit="minutes"/><RestMetric history={history} name="Resting heart rate" metric="restingHeartRateBpm" unit="bpm"/><RestMetric history={history} name="Heart rate variability" metric="hrvMilliseconds" unit="ms"/></div></section>

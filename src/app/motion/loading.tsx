@@ -1,1 +1,5 @@
-export default function Loading() { return <div className="container" role="status" style={{ paddingBlock: 60 }}>Opening Motion…</div>; }
+import MotionLoader from "@/components/motion/MotionLoader";
+
+export default function Loading() {
+  return <div className="container"><MotionLoader label="Opening Motion…" /></div>;
+}
