@@ -36,7 +36,7 @@ Replace the personal information and assets before publishing your copy:
 - Colors and layout: `src/app/globals.css`
 - Résumé: `public/documents/zubair-atha-resume.pdf`
 - Photo albums: `src/data/albums.ts` and `public/photos/`
-- Additional personal content: `src/app/about/page.tsx` and `content/posts/`
+- Writing: `content/posts/`
 
 Album filenames are numbered in display order. Each photo has a `.jpg` original, a `.webp` display image, and a `-thumb.webp` thumbnail. Update their paths, dimensions, and alt text in `albums.ts`; `cover` is a zero-based index into the album's photos.
 
