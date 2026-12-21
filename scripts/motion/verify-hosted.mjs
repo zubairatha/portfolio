@@ -22,7 +22,7 @@ const clear = async source => {
   });
   assert.equal(response.status,200,'Protected source invalidation');
 };
-for(const path of ['/','/motion/','/about/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
+for(const path of ['/','/motion/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
   const response=await fetch(`${base}${path}`,{signal:AbortSignal.timeout(30_000)});
   assert.equal(response.status,200,`Portfolio route ${path}`);
   const html=await response.text();
@@ -35,6 +35,7 @@ for(const path of ['/','/motion/','/about/','/blog/','/blog/retrieval1/','/blog/
     assert.equal((await fetch(new URL(script[1],base))).status,200,'Hosted client asset');
   }
 }
+assert.equal((await fetch(`${base}/about/`,{signal:AbortSignal.timeout(30_000)})).status,404,'Retired About page stays removed');
 assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`,{method:'POST'})).status,401);
 assert.equal((await fetch(`${base}/api/motion?start=invalid`)).status,400);
 await clear('wearable');await clear('strength');
