@@ -22,7 +22,7 @@ const clear = async source => {
   });
   assert.equal(response.status,200,'Protected source invalidation');
 };
-for(const path of ['/','/motion/','/about/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
+for(const path of ['/','/work/','/motion/','/blog/','/blog/retrieval1/','/blog/zelo/','/frames/','/frames/fall-2025/']) {
   const response=await fetch(`${base}${path}`,{signal:AbortSignal.timeout(30_000)});
   assert.equal(response.status,200,`Portfolio route ${path}`);
   const html=await response.text();
@@ -34,6 +34,10 @@ for(const path of ['/','/motion/','/about/','/blog/','/blog/retrieval1/','/blog/
     assert.ok(script,'Client script emitted');
     assert.equal((await fetch(new URL(script[1],base))).status,200,'Hosted client asset');
   }
+}
+for(const path of ['/about/','/experience/','/projects/']) {
+  const response = await fetch(`${base}${path}`,{redirect:'manual',signal:AbortSignal.timeout(30_000)});
+  assert.equal(response.status,404,`Retired portfolio route ${path}`);
 }
 assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`,{method:'POST'})).status,401);
 assert.equal((await fetch(`${base}/api/motion?start=invalid`)).status,400);

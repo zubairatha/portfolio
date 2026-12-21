@@ -20,5 +20,5 @@ assert.deepEqual(evaluate(fs.readFileSync('src/data/projects.ts', 'utf8')).PROJE
 for (const file of execFileSync('git', ['ls-tree', '-r', '--name-only', 'origin/main', 'content/posts'], {encoding:'utf8'}).trim().split('\n')) {
   assert.equal(fs.readFileSync(file, 'utf8'), baseline(file), file);
 }
-assert.equal(fs.readFileSync('src/app/about/page.tsx', 'utf8'), baseline('src/app/about/page.tsx'));
-console.log('Preserved all 5 original roles, 5 projects, 2 education records, 2 MDX articles, and About content.');
+assert.ok(!fs.existsSync('src/app/about/page.tsx'), 'Retired About page stays removed');
+console.log('Preserved all 5 original roles, 5 projects, 2 education records and 2 MDX articles.');
