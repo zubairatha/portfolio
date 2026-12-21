@@ -22,7 +22,7 @@ const clear = async source => {
   });
   assert.equal(response.status,200,'Protected source invalidation');
 };
-for(const path of ['/','/motion/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
+for(const path of ['/','/work/','/motion/','/blog/','/blog/retrieval1/','/blog/zelo/','/projects/','/frames/','/frames/fall-2025/']) {
   const response=await fetch(`${base}${path}`,{signal:AbortSignal.timeout(30_000)});
   assert.equal(response.status,200,`Portfolio route ${path}`);
   const html=await response.text();
@@ -35,6 +35,11 @@ for(const path of ['/','/motion/','/blog/','/blog/retrieval1/','/blog/zelo/','/p
     assert.equal((await fetch(new URL(script[1],base))).status,200,'Hosted client asset');
   }
 }
+const experience = await fetch(`${base}/experience/?legacy=1`,{redirect:'manual',signal:AbortSignal.timeout(30_000)});
+assert.equal(experience.status,308,'Legacy Experience URL redirects permanently');
+const workUrl = new URL(experience.headers.get('location'),base);
+assert.equal(workUrl.pathname,'/work/');
+assert.equal(workUrl.search,'?legacy=1');
 assert.equal((await fetch(`${base}/about/`,{signal:AbortSignal.timeout(30_000)})).status,404,'Retired About page stays removed');
 assert.equal((await fetch(`${base}/api/motion/revalidate?source=strength`,{method:'POST'})).status,401);
 assert.equal((await fetch(`${base}/api/motion?start=invalid`)).status,400);
