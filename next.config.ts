@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["postgres"],
   // Motion uses a Node.js runtime; existing pages may still be prerendered.
   distDir: process.env.MOTION_VERIFY === "1" ? ".next-motion-verify" : ".next",
-  async redirects() {
-    return [{ source: "/experience/", destination: "/work/", permanent: true }];
-  },
   async headers() {
     return [{ source: "/motion/:path*", headers: [
       { key: "Cache-Control", value: "private, no-store, max-age=0" },
