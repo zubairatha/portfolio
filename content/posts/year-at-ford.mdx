@@ -1,0 +1,103 @@
+---
+title: "a year at ford in the post-ai coding world"
+date: "2026-12-22"
+categories: ["AI", "Engineering", "Career"]
+excerpt: "ai coding unlocks a lot of potential and with a structure in place, it genuinely pushes boundaries of what was previously considered impossible."
+---
+
+<figure>
+  <img src="/images/posts/year-at-ford/ford-hq.webp" alt="Ford HQ" width="1600" height="1200" />
+  <figcaption className="text-center">Ford HQ, Dearborn</figcaption>
+</figure>
+
+*views expressed here are my own and do not represent those of my employer.*
+
+## coming back to ford
+
+coming back to ford was in itself very exciting/nerve wracking. its my first full time job out of uni and the expectations were high coming into the post-ai coding world. the experiments of being an intern translate and blow up into real outcome expectation. moving here in the cold january of michigan was *interesting*.
+
+### thoughts on post-ai ford
+
+back when i interned (summer 2025) - i was one of the few interns working on genai enablement experiments that drive real consumer business. there was a hint of excitement in the air - with teams using the earlier versions of github copilot and marvelling over it. ford had its own llm setup - even hosting a few open-weight models (exciting).
+
+jan 2026 - the whole org is ai-pilled. this did not surprise me - i expect this from any serious organization planning to actually increase velocity and efficiency of work. what i mean by ai-pilled: there's a tiny ai helper on every employee's screen (opencode, github copilot, ford's own llm harness). there's actual products deployed within the org which drive actual business every day. this was in itself surprising considering the time to success has evolved - also more personally this sets a high bar for the new-er employees. tbh i was/am riled up.
+
+### the changing expectations of an engineer
+
+the expectations in the post-ai coding/harnesses world are very subtly high. you're meant to have a solid grip on system design, cs core, along with the technical benefits you already carry. the tech space has shifted from milestone based environment to a more goal based environment. teams dont spend as much time on the execution as much as they do in building and crafting the system that actually executes (i talk more about this later). as data scientists, we are at the core of the product and operate pretty much as a combination of the modern-day ai-engineer x forward deployed engineer. teams are leaner and expectations are higher.
+
+## the first half of 2026
+
+the two main questions my org focused on in the first half of 2026:
+
+- can we make an existing system fast and simple with no downtime?
+- can we identify and secure possible vulnerabilities in existing systems using preemptive measures?
+
+### my first project: refactoring an existing vehicle log data analysis pipeline
+
+goal of the project - was to get rid of unnecessary dead processes and make it extremely fast. in a nutshell: ingest large volumes of vehicle data overnight, process, run rule-based and ml models, populate db.
+
+probably the smartest thing i did here was not going head on and reading the entire codebase. most of my time was spent in talking to business partners in understanding their likes/dislikes in the current process. now that the requirements were clear - i started making skill files for the way i want the code to be written and carefully got these vetted by a senior engineer.
+
+having no knowledge of cloud run - i jumped into exploration of different options and what would best suit our purpose. landing on cloud run jobs - i created experimentation playgrounds inside my repository which let me alter params to find optimal performance.
+
+through smart trial and error - i was able to create an orchestrator-worker system which significantly reduced the runtime and cloud costs. this project took 3 months in total and gave me an immense insight into the world of distributed systems, mlops.
+
+### my second project: data source migration of 3 production vehicle battery pipelines
+
+goal of the project - we had to migrate an existing data source to an api (deadline: 1.5 months). data type: hefty car ecu logs.
+
+seems pretty straightforward right - just change the data source and we're good. i thought so too. these are legacy systems which have been through multiple ad-hoc changes based on business reqs. the new api introduced additional performance constraints and differences in data structure - downstream data science logic was affected.
+
+i had never seen or used this codebase before. *i volunteered for this - being the over enthusiastic newbie wanting to make a name for myself*.
+
+as any sane person would do, i set off multiple agents to understand the legacy codebase and the new api with an important emphasis on staying focused on things that need changing and blast radius downstream. i yet again set up an experimentation playground in the repo. the experiment revealed that getting even the same performance as the legacy system was going to be a challenge :(.
+
+my solution - i set up in-job thread workers, connection pooling, failover mechanisms with circuit breakers and retry queues in place - trying to squeeze out performance in every way possible. i also discovered a major opportunity for caching the output db connection across thread workers. this made the system not only significantly faster than the legacy but much more robust.
+
+i was able to deliver a solution before the hard deadline. this project helped me realize my ability to dive deep into problems with little to no idea and come out with a solution. it all comes down to first principles thinking and fundamentals. also when there's a burning fire of a deadline under your ass - you just deliver ;)
+
+## the second half of 2026
+
+### from coding with agents to engineering with agents
+
+in the second half of 2026, the org focused more on developing standardized systems for coding. the work i did manually and customized per project previously writing skills, instructions and agents to adhere to a "taste" was being made more generally available. we created our own version of spec driven development ([https://github.com/github/spec-kit](https://github.com/github/spec-kit?utm_source=chatgpt.com)) and democratized it across the org.
+
+#### what our spec driven development is in simple words and why we made it
+
+(i will intentionally not be going into a lot of the details)
+
+- it is abundantly clear that no one going forward is going to be coding without agents. it is now expected in our org to have a set of repo specific rules/instructions to both get it running and to keep in line the coding practices and not push slop features.
+- repos have a bunch of contributors - and the speed at which we're shipping: no one reads all lines of code. we just expect the agent to know why a feature functions in a certain way and the reason behind a decision and who made it. specs do exactly that.
+- whenever a user wants to create a feature - its coding agent has to go through SDD cycle. this cycle involves the user specifying the feature they want to build and a back and forth conversation with a coding agent which *knows* your codebase's rules and building a feature after thorough planning and approvals. after verification - the user signs and seals the spec. in case of unsealing, the verification needs to run again.
+- we also built on top of this, the agentic/ml/ds extension of sdd in-house - it has some cool features like deciding if and to what extent an llm is needed in a scenario, building evals as part of the verification, if llm is used: redteaming to identify potential injection vulnerabilities and many more helpful things.
+- bringing it all together: this has helped us maintain the codebase extremely clean, and tracing back any/all decisions made to the T whilst shipping and working on multiple features across the board.
+
+### my third project: building a product from scratch
+
+this provides a good segue into the new project i worked on in the last 2 quarters. this ambitious project's goal is to reimagine the legacy systems in place for a complex engineering business process through genuinely useful ai powered tools all platformed in a single system. this is purely a start from scratch with data scientists (we were a team of 2 ds, with one PM) at the core. whilst i cant reveal too much about the project - i will walk you through the timeline and the technical approach we took to fail fast, iterate, ship, onboard teammates and deliver.
+
+#### the first 3 months: understanding and designing
+
+the first 3 months were strictly spent on establishing an understanding of the current system from not very technical business partners. during this period we rapidly built prototypes, got feedback, iterated and got an idea of what the business is looking for. an extremely helpful role of ai here was building visually appealing prototypes which whether we like it or not attract the users to our product.
+
+simultaneously on the side - we were building the entire system design (db, api design, agentic framework, deployment) in theory and were improving it as we go. the leanness of the team worked to our advantage and resulted in much less friction.
+
+by the end - we had a complete idea of what the business expects, how we can improve it and what is needed to build it. we had a working mockup, a full db schema design, api catalog, user and design flow. this is where we brought in the actual experts on each subject.
+
+#### scaling the team and the product
+
+now the work cascaded across designers, software engineers, data engineers and us, data scientists. i had created a thorough documentation portal inside the repository which dynamically updated as we pushed changes: this heavily helped every contributor on the project to know what to work on, how to collaborate and isolate when needed.
+
+as data scientists, we owned the multi-agentic workflow which powered the application. this involved carefully maximizing performance whilst keeping costs and latency low using a combination of open-weight and frontier models by tuning params to match our expected outputs. i built ground truth datasets and eval pipelines for every part of the workflow and stress tested different models by building experiment playgrounds. might have to dedicate another article to llm evals - these are tricky!
+
+the SDD cycle made sure every feature was owned by a contributor, had its decisions tracked, and pushed only after feature specific verifications (these can be tests or arbitrary checks on code structure or design). this made shipping extremely fast and seamless.
+
+## looking back
+
+ai coding unlocks a lot of potential and with a structure in place, it genuinely pushes boundaries of what was previously considered impossible.
+
+looking back at the version of me that moved to michigan in january - i think the biggest change has been in my approach to problems. i still find myself picking up things i have little to no idea about, but i'm a lot more comfortable doing so now. one of my biggest realizations this year was that as the actual act of writing code gets easier, having a solid understanding of what you're building, why you're building it a certain way and how you know it actually works becomes all the more important.
+
+
+fun year, bring on 2027!
