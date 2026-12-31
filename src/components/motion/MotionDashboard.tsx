@@ -28,7 +28,7 @@ function FitbitStatus({ history }: { history: MotionHistory | null }) {
   </div>;
 }
 function Consistency({ history }: { history: MotionHistory }) {
-  const [period, setPeriod] = useState<Period>("30"), [picked, setPicked] = useState<string>();
+  const [period, setPeriod] = useState<Period>("all"), [picked, setPicked] = useState<string>();
   const range = selectedRange(history.range, period), calendar = new Map(history.calendar.map(day => [day.date, day]));
   const days = rangeDates(range).map(date => calendar.get(date) ?? ({ date, wearableCoverage: date < WEARABLE_START ? "not_tracked" : history.wearable.data ? "missing" : "unavailable", runningSessions: null, strengthSessions: history.strength.data ? 0 : null, strengthCoverage: history.strength.data ? "log_only" : "unavailable" } satisfies CalendarDay));
   const runs = days.filter(day => (day.runningSessions ?? 0) > 0).length, lifts = days.filter(day => (day.strengthSessions ?? 0) > 0).length;
@@ -60,7 +60,7 @@ function Consistency({ history }: { history: MotionHistory }) {
   </section>;
 }
 function Running({ history }: { history: MotionHistory }) {
-  const [distancePeriod, setDistancePeriod] = useState<Period>("30"), [pacePeriod, setPacePeriod] = useState<Period>("30");
+  const [distancePeriod, setDistancePeriod] = useState<Period>("all"), [pacePeriod, setPacePeriod] = useState<Period>("all");
   const distanceRange = selectedRange(history.range, distancePeriod), paceRange = selectedRange(history.range, pacePeriod);
   const source = history.wearable.data, runs = source?.runs ?? [];
   const distance = runningSummary(history, distanceRange), pace = runningSummary(history, paceRange);
@@ -97,7 +97,7 @@ function LoadInfo({ description }: { description: string }) {
 }
 
 function Strength({ history }: { history: MotionHistory }) {
-  const [period, setPeriod] = useState<Period>("30"), [group, setGroup] = useState("Chest"), [exerciseId, setExerciseId] = useState(""), [keyChoice, setKeyChoice] = useState(""), [selectedId, setSelectedId] = useState<string>(), [unit, setUnit] = useState<"lb" | "kg">("lb");
+  const [period, setPeriod] = useState<Period>("all"), [group, setGroup] = useState("Chest"), [exerciseId, setExerciseId] = useState(""), [keyChoice, setKeyChoice] = useState(""), [selectedId, setSelectedId] = useState<string>(), [unit, setUnit] = useState<"lb" | "kg">("lb");
   const data = history.strength.data, exercises = data?.exercises ?? [];
   const groupOrder = ["chest", "back", "shoulders", "legs", "biceps", "triceps", "forearms", "core"];
   const groups = [...new Set(exercises.flatMap(exercise => exercise.muscleGroups))].sort((a,b) => {
@@ -147,7 +147,7 @@ function Strength({ history }: { history: MotionHistory }) {
 }
 type RestKey = "sleepMinutes" | "restingHeartRateBpm" | "hrvMilliseconds";
 function RestMetric({ history, name, metric, unit }: { history: MotionHistory; name: string; metric: RestKey; unit: string }) {
-  const [period, setPeriod] = useState<Period>("30"), [selectedId, setSelectedId] = useState<string>();
+  const [period, setPeriod] = useState<Period>("all"), [selectedId, setSelectedId] = useState<string>();
   const range = selectedRange(history.range, period), data = history.wearable.data;
   const byDate = new Map(data?.days.map(day => [day.date, day]) ?? []);
   const dates = rangeDates({ start: data?.historyStart && data.historyStart < range.start ? data.historyStart : range.start, endExclusive: range.endExclusive });
